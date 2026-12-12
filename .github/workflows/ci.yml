@@ -143,6 +143,8 @@ jobs:
             exit 1
           fi
           # Merge the commit and the title that were checked, even if either changed since.
-          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" --subject "$TITLE (#$PR)"
+          # GitHub's own branch cleanup skips merges made with the workflow token.
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$HEAD_SHA" \
+            --subject "$TITLE (#$PR)"
           # A merge made with the workflow token starts no push workflow.
           gh workflow run release.yml --ref main
