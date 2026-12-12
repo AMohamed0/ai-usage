@@ -1,5 +1,6 @@
 SHELL := /bin/sh
 SWIFT_FLAGS ?=
+PREVIEW_DIR ?= .build
 .PHONY: help build test lint install uninstall preview run
 .NOTPARALLEL:
 
@@ -12,8 +13,8 @@ build:
 
 test: build
 	swift test $(SWIFT_FLAGS)
-	python3 Tests/install.py
-	python3 Tests/version.py
+	python3 -I Tests/install.py
+	python3 -I Tests/version.py
 
 lint:
 	sh -n scripts/package.sh
@@ -30,8 +31,11 @@ lint:
 
 preview:
 	swift build $(SWIFT_FLAGS) --product AIUsage
-	.build/debug/AIUsage --preview .build/panel
-	.build/debug/AIUsage --preview-states .build/states
+	mkdir -p "$(PREVIEW_DIR)"
+	.build/debug/AIUsage --preview "$(PREVIEW_DIR)/panel"
+	.build/debug/AIUsage --preview-states "$(PREVIEW_DIR)/states"
+	swiftc -warnings-as-errors -framework AppKit Tests/preview.swift -o .build/check-preview
+	.build/check-preview "$(PREVIEW_DIR)"
 
 install: build
 	python3 scripts/install.py install

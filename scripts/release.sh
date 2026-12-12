@@ -13,11 +13,13 @@ trap 'rm -rf "$stage"' EXIT
 ditto -x -k "dist/AI Usage.zip" "$stage"
 app="$stage/AI Usage.app"
 codesign --verify --strict "$app"
-found=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
-if [ "$found" != "$version" ]; then
-    echo "The archive is version $found, not $version. Build with AI_USAGE_VERSION=$version." >&2
-    exit 1
-fi
+for key in CFBundleShortVersionString CFBundleVersion; do
+    found=$(plutil -extract "$key" raw "$app/Contents/Info.plist")
+    if [ "$found" != "$version" ]; then
+        echo "Expected $key=$version, found $found. Build with AI_USAGE_VERSION=$version." >&2
+        exit 1
+    fi
+done
 
 name="AI-Usage-$version.zip"
 mkdir -p dist/release

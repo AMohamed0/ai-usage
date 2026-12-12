@@ -11,7 +11,7 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
 | `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
-| `make preview` | Render the menu to `.build/panel-*.png`, and its updating, expired, failed and settings states and the first-launch question to `.build/states-*.png` |
+| `make preview` | Render and check the menu in `.build/panel-*.png`, and its updating, expired, failed and settings states and the first-launch question to `.build/states-*.png` |
 | `make install` | Have the built app place itself in `~/Applications` and connect the CLIs |
 | `make run` | Install and open the app |
 | `make uninstall` | Disconnect the CLIs and remove the app |
@@ -38,8 +38,7 @@ The package has no external dependencies and three app modules.
 Tests use [Swift Testing](https://developer.apple.com/documentation/testing),
 so `swift test` runs them with a Swift 6 toolchain and the Command Line Tools
 alone. `Tests/install.py` and `Tests/version.py` cover the installer and the
-version rules. Fixtures are synthetic: never commit account data, raw CLI
-output or credentials.
+version rules. Keep account data, raw CLI output and credentials out of fixtures.
 
 ## Pull requests and releases
 
@@ -50,9 +49,15 @@ read-only repository access and no account credentials:
 
 - **Conventional PR title** checks the title.
 - **Lint workflows and scripts** runs actionlint and ShellCheck.
-- **Lint, test and package** runs `make lint` and `make test` on an Apple
-  Silicon runner with the runner's own Swift toolchain, then packages the app
-  the way a release does.
+- **Lint, test and package** treats Swift warnings as errors on Apple Silicon.
+  It runs the Swift tests in debug and release, exercises the packaged app in
+  temporary homes and verifies both bundle versions, the signature and checksum.
+  It also runs `make preview` to check light and dark menus for missing content
+  and overflow. Review the 12 PNGs in the **menu-previews** artifact for layout
+  or wording issues. GitHub keeps them for seven days.
+
+To repeat the optimized tests locally, run
+`swift test -c release -Xswiftc -warnings-as-errors` after `make lint test preview`.
 
 The owner's pull request from a branch of this repository merges itself once
 all three pass, with no reviewer. It must be up to date with `main`, so update
