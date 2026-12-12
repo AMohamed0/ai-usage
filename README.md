@@ -19,18 +19,17 @@ Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
 ## Install
 
-Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest), drag **Clearance** to **Applications** in Finder, and open it. If macOS blocks an unnotarized build, allow it under **System Settings → Privacy & Security**.
+Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest), drag **Clearance** to **Applications** in Finder, and open it there. If macOS blocks an unnotarized build, allow it under **System Settings → Privacy & Security**. Opened from Downloads instead, Clearance asks you to move it first.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/states-setup-dark.png">
-    <img src="docs/states-setup-light.png" width="260" alt="First-launch dialog offering Install with Live Updates, Install Only and Not Now">
+    <img src="docs/states-setup-light.png" width="260" alt="First-launch dialog asking whether to turn on live updates, with Turn On and Not Now">
   </picture>
 </p>
 
-- **Install with Live Updates** copies the app to `~/Applications` and connects your CLIs. Approve the Codex hook when prompted.
-- **Install Only** copies the app without changing CLI settings. Codex and Antigravity still refresh every five minutes.
-- **Not Now** runs the app where it is.
+- **Turn On** connects your CLIs so readings update as you work. Approve the Codex hook when prompted.
+- **Not Now** leaves your CLI settings alone. Codex and Antigravity still refresh every five minutes.
 
 You can turn **Live updates** and **Open at login** on or off separately in **Settings**.
 

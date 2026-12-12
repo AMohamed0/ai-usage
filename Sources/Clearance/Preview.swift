@@ -89,7 +89,8 @@ private func writeSetup(path: String) throws {
     defer { NSApp.appearance = previous }
     for (appearance, name) in [(NSAppearance.Name.darkAqua, "-dark.png"), (.aqua, "-light.png")] {
         NSApp.appearance = NSAppearance(named: appearance)
-        let alert = Setup.alert(moving: true)
+        // The question a copy opened from Applications asks, as the install steps describe.
+        let alert = Setup.alert(moving: false)
         // The bundle supplies the icon in the app. A bare executable has none.
         alert.icon = NSImage(contentsOfFile: "docs/icon.png")
         alert.window.appearance = NSApp.appearance
