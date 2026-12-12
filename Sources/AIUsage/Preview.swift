@@ -63,12 +63,23 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color(white: 0.5, opacity: 0.4)))
             .environment(\.colorScheme, scheme)
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
-        guard let image = renderer.cgImage,
-              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-        else { throw ReadError.unavailable }
-        try png.write(to: URL(fileURLWithPath: path + (scheme == .light ? "-light.png" : "-dark.png")))
+        // Hosted in a window that is never shown, so system controls draw as they do in the menu.
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.backgroundColor = .clear
+        window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        try write(host, to: path + (scheme == .light ? "-light.png" : "-dark.png"))
     }
+}
+
+@MainActor
+private func write(_ view: NSView, to path: String) throws {
+    guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw ReadError.unavailable }
+    view.cacheDisplay(in: view.bounds, to: image)
+    guard let png = image.representation(using: .png, properties: [:]) else { throw ReadError.unavailable }
+    try png.write(to: URL(fileURLWithPath: path))
 }
 #endif
