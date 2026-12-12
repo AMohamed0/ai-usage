@@ -1,0 +1,37 @@
+SHELL := /bin/sh
+SWIFT_FLAGS ?=
+.PHONY: help build test lint install uninstall preview run
+.NOTPARALLEL:
+
+help:
+	@echo 'make build | test | lint | preview | install | run | uninstall'
+
+build:
+	swift build $(SWIFT_FLAGS) -c release --product AIUsage
+	sh scripts/package.sh
+
+test: build
+	swift run $(SWIFT_FLAGS) Checks
+	python3 Tests/install.py
+
+lint:
+	sh -n scripts/package.sh
+	@if command -v shellcheck >/dev/null; then shellcheck scripts/package.sh; fi
+	plutil -lint Resources/Info.plist
+	python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in map(pathlib.Path, ["scripts/install.py", "Tests/install.py"])]'
+	swift build $(SWIFT_FLAGS) -Xswiftc -warnings-as-errors
+	git diff --check
+	git diff --cached --check
+
+preview:
+	swift build $(SWIFT_FLAGS) --product AIUsage
+	.build/debug/AIUsage --preview .build/panel
+
+install: build
+	python3 scripts/install.py install
+
+run: install
+	open "$(HOME)/Applications/AI Usage.app"
+
+uninstall:
+	python3 scripts/install.py uninstall
