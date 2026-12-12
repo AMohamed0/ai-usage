@@ -11,16 +11,17 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
 | `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
-| `make preview` | Render the menu to `.build/panel-*.png`, and its updating, expired, failed and settings states to `.build/states-*.png` |
+| `make preview` | Render the menu to `.build/panel-*.png`, and its updating, expired, failed and settings states and the first-launch question to `.build/states-*.png` |
 | `make install` | Have the built app place itself in `~/Applications` and connect the CLIs |
 | `make run` | Install and open the app |
 | `make uninstall` | Disconnect the CLIs and remove the app |
 
 Quit the app before uninstalling, and turn off opening at login before removing
-it. Opening a built `AI Usage.app` from outside an Applications folder installs it:
-the app copies itself to `~/Applications`, closes any older copy and connects the
-CLIs. A build targets the machine's own architecture. If SwiftPM
-cannot apply its sandbox in an already restricted environment, use
+it. Opening a built `AI Usage.app` from outside an Applications folder asks once,
+then installs it: the app copies itself to `~/Applications`, closes any older copy
+and connects the CLIs. A copy installed with `make install` does not ask. A build
+targets the machine's own architecture. If SwiftPM cannot apply its sandbox in an
+already restricted environment, use
 `make SWIFT_FLAGS=--disable-sandbox lint test preview`.
 
 ## Layout
