@@ -11,8 +11,16 @@ enum Setup {
     }
 
     static func run() {
-        guard Bundle.main.bundleURL.pathExtension == "app" else { return }
+        let bundle = Bundle.main.bundleURL
+        guard bundle.pathExtension == "app" else { return }
         let integrations = Integrations.current
+        if !integrations.canConnect && Relocation.isTranslocated(bundle) {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            if translocatedAlert().runModal() == .alertFirstButtonReturn {
+                NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications"))
+            }
+            return
+        }
         let moving = !integrations.canConnect
         let previous = choice
         if moving && hasInstallation {
@@ -48,6 +56,15 @@ enum Setup {
         alert.addButton(withTitle: "Cancel")
         NSApplication.shared.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    static func translocatedAlert() -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = "Move Clearance to Applications?"
+        alert.informativeText = "macOS opened Clearance from a temporary download folder. Drag Clearance.app to Applications in Finder, then open it there to enable live updates."
+        alert.addButton(withTitle: "Open Applications")
+        alert.addButton(withTitle: "Continue Without Live Updates")
+        return alert
     }
 
     static func alert(moving: Bool) -> NSAlert {
