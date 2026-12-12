@@ -6,12 +6,14 @@
 
 Check your **Codex**, **Claude Code** and **Antigravity** limits from the macOS menu bar.
 
-[Download](https://github.com/AMohamed0/ai-usage/releases/latest)　·　[Install](#install)　·　[Menu guide](#reading-the-menu)　·　[Build](CONTRIBUTING.md)
+[![Release](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/releases/latest) [![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)](#install) [![Swift 6](https://img.shields.io/badge/Swift-6-orange)](CONTRIBUTING.md)
 
-<img src="docs/panel-light.png" width="316" alt="Light menu with remaining allowances and reset countdowns">
-<img src="docs/panel-dark.png" width="316" alt="Dark menu with separate model groups and usage windows">
+[Download](https://github.com/AMohamed0/ai-usage/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
 
-macOS 13+ &nbsp; · &nbsp; Apple Silicon &nbsp; · &nbsp; No telemetry
+<img src="docs/panel-light.png" width="316" alt="AI Usage menu in light mode showing OpenAI Codex, Claude Code and Google Antigravity allowance bars, percentages and reset countdowns">
+<img src="docs/panel-dark.png" width="316" alt="AI Usage menu in dark mode showing separate model groups, low and used-up states, and remaining counts">
+
+Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
 </div>
 
@@ -22,7 +24,7 @@ Sign in to at least one CLI on your Mac. Unzip the [latest release](https://gith
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/states-setup-dark.png">
-    <img src="docs/states-setup-light.png" width="260" alt="First launch offers Install with Live Updates, Install Only and Not Now">
+    <img src="docs/states-setup-light.png" width="260" alt="First-launch dialog offering Install with Live Updates, Install Only and Not Now">
   </picture>
 </p>
 
@@ -35,7 +37,7 @@ You can turn **Live updates** and **Open at login** on or off separately in **Se
 ## Reading the menu
 
 <p align="center">
-  <img src="docs/allowance.svg" width="640" alt="The five-hour window has 83% left and resets in 2 hours and 1 minute">
+  <img src="docs/allowance.svg" width="640" alt="Annotated menu row showing a 5-hour window, an 83% remaining bar and percentage, and a 2h 1m reset countdown">
 </p>
 
 The bar shows how much you have left. Some limits show a count instead of a percentage. Hover over a countdown to see the exact reset time.
@@ -54,7 +56,7 @@ The bar shows how much you have left. Some limits show a count instead of a perc
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/states-dark.png">
-    <img src="docs/states-light.png" width="358" alt="Claude Code awaits a fresh reading and Antigravity shows the last known amounts after a timeout">
+    <img src="docs/states-light.png" width="358" alt="Menu stale and error states: Codex updating, Claude Code awaiting refresh after an expired window, and Antigravity keeping last known amounts after a timeout">
   </picture>
 </p>
 
@@ -65,7 +67,7 @@ A timeout leaves the last known amounts visible with a **Stale** label. Once a w
 ## When readings change
 
 <p align="center">
-  <img src="docs/updates.svg" width="640" alt="All three CLIs support live updates. Only Codex and Antigravity also refresh every five minutes.">
+  <img src="docs/updates.svg" width="640" alt="How each CLI updates AI Usage: OpenAI Codex uses a Stop hook to trigger checks plus 5-minute and Command-R checks; Claude Code updates only via its status line with no background checks; Google Antigravity uses its status line plus 5-minute and Command-R checks">
 </p>
 
 With **Live updates** on, [Codex](https://developers.openai.com/codex/hooks/) triggers a check after each turn. [Claude Code](https://code.claude.com/docs/en/statusline) and [Antigravity](https://antigravity.google/docs/cli/statusline/) report usage through their status lines.
@@ -117,4 +119,4 @@ shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
 
 ---
 
-[Contributing](CONTRIBUTING.md) &nbsp; · &nbsp; [Security](SECURITY.md) &nbsp; · &nbsp; [Build status](https://github.com/AMohamed0/ai-usage/actions/workflows/ci.yml)
+[Contributing](CONTRIBUTING.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Build status](https://github.com/AMohamed0/ai-usage/actions/workflows/ci.yml)

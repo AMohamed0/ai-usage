@@ -1,26 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="290" viewBox="0 0 640 290" role="img" aria-labelledby="title desc">
-  <title id="title">Two ways to update the menu</title>
-  <desc id="desc">Live updates use a Codex Stop hook and the Claude Code and Antigravity status lines. Every five minutes, the app also checks Codex and Antigravity.</desc>
-  <rect width="640" height="290" rx="18" fill="#102238"/>
-  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M355 77H394Q411 77 411 94V120Q411 137 428 137H467 M458 128L467 137L458 146" stroke="#57e8db"/>
-    <path d="M355 221H394Q411 221 411 204V194Q411 177 428 177H467 M458 168L467 177L458 186" stroke="#86bcff"/>
-    <path d="M23 40H33L40 23L49 49L56 33H65" stroke="#57e8db"/>
-    <circle cx="44" cy="184" r="16" stroke="#86bcff"/>
-    <path d="M44 174V184L51 189" stroke="#86bcff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="324" viewBox="0 0 640 324" role="img" aria-labelledby="title desc">
+  <title id="title">How AI Usage updates each provider</title>
+  <desc id="desc">OpenAI Codex updates via a Stop hook that triggers a check and via scheduled and manual checks. Claude Code updates only via its status line with no background checks. Google Antigravity updates via its status line and via scheduled and manual checks. All readings stay in the local cache and menu bar.</desc>
+  <rect x="0.5" y="0.5" width="639" height="323" rx="12" fill="#1c1c1e" stroke="#343438"/>
+
+  <!-- Legend -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif">
+    <line x1="24" y1="28" x2="45" y2="28" stroke="#0a84ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M42 24.5L46.5 28L42 31.5" fill="none" stroke="#0a84ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="55" y="32" fill="#f5f5f7" font-size="12.5" font-weight="500">Live update</text>
+
+    <line x1="150" y1="28" x2="170" y2="28" stroke="#8e8e93" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/>
+    <path d="M169 24.5L173.5 28L169 31.5" fill="none" stroke="#8e8e93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="182" y="32" font-size="12.5"><tspan fill="#d1d1d6" font-weight="500">Scheduled &amp; ⌘R</tspan><tspan dx="8" fill="#8e8e93" font-size="12">·&#160;&#160;every 5 min, launch, wake</tspan></text>
   </g>
-  <g fill="#f1f7ff" font-family="system-ui, sans-serif" font-size="20">
-    <text x="81" y="44" font-size="23" font-weight="650" fill="#57e8db">Live updates</text>
-    <text x="26" y="82">Codex Stop hook</text>
-    <text x="26" y="110">Claude Code status line</text>
-    <text x="26" y="138">Antigravity status line</text>
-    <text x="81" y="192" font-size="23" font-weight="650" fill="#86bcff">Every 5 minutes</text>
-    <text x="26" y="233">Codex and Antigravity</text>
-    <text x="544" y="233" text-anchor="middle" font-weight="650">Menu bar</text>
+  <line x1="20" y1="50" x2="620" y2="50" stroke="#2c2c2e" stroke-width="1"/>
+
+  <!-- Provider cards (left) -->
+  <g fill="#262629" stroke="#3a3a3e" stroke-width="1">
+    <rect x="24" y="68" width="162" height="66" rx="8"/>
+    <rect x="24" y="150" width="162" height="66" rx="8"/>
+    <rect x="24" y="232" width="162" height="66" rx="8"/>
   </g>
-  <rect x="485" y="94" width="118" height="102" rx="14" fill="#203750" stroke="#476078" stroke-width="2"/>
-  <g stroke-linecap="round" stroke-width="9">
-    <path d="M506 119H582 M506 145H582 M506 171H582" stroke="#44617b"/>
-    <path d="M506 119H571 M506 145H536 M506 171H559" stroke="#57e8db"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#f5f5f7">
+    <text x="38" y="96">OpenAI Codex</text>
+    <text x="38" y="178">Claude Code</text>
+    <text x="38" y="260">Google Antigravity</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="12" fill="#8e8e93">
+    <text x="38" y="116">codex</text>
+    <text x="38" y="198">claude</text>
+    <text x="38" y="280">agy</text>
+  </g>
+
+  <!-- Update paths (center) -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">
+    <!-- OpenAI Codex -->
+    <text x="326" y="83" fill="#e5e5ea" font-size="12.5" font-weight="500">Stop hook triggers a check</text>
+    <line x1="191" y1="91" x2="459" y2="91" stroke="#0a84ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 86.5L461 91L454.5 95.5" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="326" y="112" fill="#a1a1a6" font-size="12">Reads codex on schedule &amp; ⌘R</text>
+    <line x1="191" y1="120" x2="459" y2="120" stroke="#8e8e93" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>
+    <path d="M454.5 116L461 120L454.5 124" fill="none" stroke="#8e8e93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Claude Code -->
+    <text x="326" y="166" fill="#e5e5ea" font-size="12.5" font-weight="500">Status line reports usage</text>
+    <line x1="191" y1="174" x2="459" y2="174" stroke="#0a84ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 169.5L461 174L454.5 178.5" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="326" y="200" fill="#8e8e93" font-size="12">Live updates only · no background check</text>
+
+    <!-- Google Antigravity -->
+    <text x="326" y="247" fill="#e5e5ea" font-size="12.5" font-weight="500">Status line reports usage</text>
+    <line x1="191" y1="255" x2="459" y2="255" stroke="#0a84ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 250.5L461 255L454.5 259.5" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="326" y="276" fill="#a1a1a6" font-size="12">Reads agy on schedule &amp; ⌘R</text>
+    <line x1="191" y1="284" x2="459" y2="284" stroke="#8e8e93" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>
+    <path d="M454.5 280L461 284L454.5 288" fill="none" stroke="#8e8e93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- AI Usage destination card (right) -->
+  <rect x="466" y="68" width="150" height="230" rx="10" fill="#262629" stroke="#3a3a3e"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif">
+    <text x="482" y="95" fill="#f5f5f7" font-size="14.5" font-weight="600">AI Usage</text>
+    <text x="482" y="113" fill="#8e8e93" font-size="11.5">Local cache &amp; menu</text>
+    <line x1="482" y1="127" x2="600" y2="127" stroke="#38383a" stroke-width="1"/>
+
+    <text x="482" y="150" fill="#d1d1d6" font-size="11.5">Codex</text>
+    <text x="600" y="150" text-anchor="end" fill="#f5f5f7" font-size="11.5" font-weight="600">83%</text>
+    <rect x="482" y="157" width="118" height="5" rx="2.5" fill="#3a3a3c"/>
+    <rect x="482" y="157" width="98" height="5" rx="2.5" fill="#0a84ff"/>
+
+    <text x="482" y="186" fill="#d1d1d6" font-size="11.5">Claude</text>
+    <text x="600" y="186" text-anchor="end" fill="#f5f5f7" font-size="11.5" font-weight="600">84%</text>
+    <rect x="482" y="193" width="118" height="5" rx="2.5" fill="#3a3a3c"/>
+    <rect x="482" y="193" width="99" height="5" rx="2.5" fill="#0a84ff"/>
+
+    <text x="482" y="222" fill="#d1d1d6" font-size="11.5">Antigravity</text>
+    <text x="600" y="222" text-anchor="end" fill="#f5f5f7" font-size="11.5" font-weight="600">82%</text>
+    <rect x="482" y="229" width="118" height="5" rx="2.5" fill="#3a3a3c"/>
+    <rect x="482" y="229" width="97" height="5" rx="2.5" fill="#0a84ff"/>
+
+    <line x1="482" y1="255" x2="600" y2="255" stroke="#38383a" stroke-width="1"/>
+    <text x="482" y="278" fill="#8e8e93" font-size="11.5">Stays on your Mac</text>
   </g>
 </svg>
