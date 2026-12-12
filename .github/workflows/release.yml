@@ -62,27 +62,16 @@ jobs:
       - name: Build and test
         run: make test
 
-      - name: Verify the archive and write its checksum
-        run: |
-          set -eu
-          stage=$(mktemp -d)
-          trap 'rm -rf "$stage"' EXIT
-          ditto -x -k "dist/AI Usage.zip" "$stage"
-          codesign --verify --strict "$stage/AI Usage.app"
-          plist="$stage/AI Usage.app/Contents/Info.plist"
-          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$AI_USAGE_VERSION"
-          mkdir release
-          cp "dist/AI Usage.zip" release/AI-Usage.zip
-          cd release
-          shasum -a 256 AI-Usage.zip > AI-Usage.zip.sha256
-          shasum -a 256 -c AI-Usage.zip.sha256
+      - name: Verify and name the archive
+        run: sh scripts/release.sh "$AI_USAGE_VERSION"
 
       - name: Upload the archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-usage-macos-arm64
-          path: release/
+          path: dist/release/
           if-no-files-found: error
+          retention-days: 1
 
   publish:
     name: Publish release
@@ -105,6 +94,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          (cd release && sha256sum -c AI-Usage.zip.sha256)
-          gh release create "v$VERSION" release/AI-Usage.zip release/AI-Usage.zip.sha256 \
+          # An existing tag would keep its own commit and ignore --target.
+          if gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" > /dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+          cd release
+          sha256sum -c "AI-Usage-$VERSION.zip.sha256"
+          gh release create "v$VERSION" "AI-Usage-$VERSION.zip" "AI-Usage-$VERSION.zip.sha256" \
             --target "$GITHUB_SHA" --title "AI Usage $VERSION" --generate-notes

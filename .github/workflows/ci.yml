@@ -29,6 +29,41 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/version.py check-title "$TITLE"
 
+  lint:
+    name: Lint workflows and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: ci-lint-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The macOS runner has no actionlint, so `make lint` skips workflows there.
+      # Dependabot does not track this pin. Raise the version and checksum together.
+      - name: Install actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "$SHA256  actionlint.tar.gz" | sha256sum -c -
+          mkdir bin
+          tar -xzf actionlint.tar.gz -C bin actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: |
+          shellcheck --version
+          actionlint -version
+          actionlint
+          shellcheck scripts/*.sh
+
   check:
     name: Lint, test and package
     runs-on: macos-26
@@ -36,6 +71,9 @@ jobs:
     concurrency:
       group: ci-check-${{ github.event.pull_request.number }}
       cancel-in-progress: true
+    env:
+      # Package the way a release does, under a version no release uses.
+      AI_USAGE_VERSION: 0.0.0
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,15 +92,23 @@ jobs:
       - name: Build and test
         run: make test
 
+      - name: Verify and name the archive
+        run: sh scripts/release.sh "$AI_USAGE_VERSION"
+
   merge:
     name: Merge when green
-    needs: [title, check]
-    # Drafts wait, and pull requests from forks never get a token that can merge.
+    needs: [title, lint, check]
+    # Only the owner's own pull requests merge themselves. Drafts wait. Pull requests
+    # from forks, bots and anyone else are merged by the owner.
     if: >-
       !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: ci-merge-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -75,13 +121,25 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
+          if [ "$(gh pr view "$PR" --json state --jq .state)" != "OPEN" ]; then
+            echo "::notice::This pull request is already merged or closed."
+            exit 0
+          fi
           # The workflow token may not change workflow files, so the owner merges those.
           files=$(gh pr diff "$PR" --name-only)
           if grep -q '^\.github/workflows/' <<< "$files"; then
             echo "::notice::This pull request changes workflows. Merge it by hand."
             exit 0
           fi
-          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
+          # The checks cover main as it was when they started.
+          behind=$(gh api "repos/$GH_REPO/compare/$HEAD_SHA...main" --jq .ahead_by)
+          if [ "$behind" != "0" ]; then
+            echo "::error::main has $behind newer commits. Update the branch to test against them."
+            exit 1
+          fi
+          # Merge the commit and the title that were checked, even if either changed since.
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" --subject "$TITLE (#$PR)"
           # A merge made with the workflow token starts no push workflow.
           gh workflow run release.yml --ref main

@@ -41,19 +41,25 @@ output or credentials.
 
 `main` changes only through pull requests. Each one needs a
 [Conventional Commit](https://www.conventionalcommits.org/) title, because the
-title becomes the squash commit. GitHub Actions runs `make lint` and `make test`
-on an Apple Silicon runner with the runner's own Swift toolchain, read-only
-repository access and no account credentials.
+title becomes the squash commit. GitHub Actions then runs three checks with
+read-only repository access and no account credentials:
 
-A pull request from a branch of this repository merges itself once it passes,
-with no reviewer. A draft waits. Pull requests from forks, and any that change
-`.github/workflows`, are merged by the owner.
+- **Conventional PR title** checks the title.
+- **Lint workflows and scripts** runs actionlint and ShellCheck.
+- **Lint, test and package** runs `make lint` and `make test` on an Apple
+  Silicon runner with the runner's own Swift toolchain, then packages the app
+  the way a release does.
+
+The owner's pull request from a branch of this repository merges itself once
+all three pass, with no reviewer. It must be up to date with `main`, so update
+the branch if `main` has moved. A draft waits. Pull requests from forks or
+bots, and any that change `.github/workflows`, are merged by the owner.
 
 After a merge, the release workflow reads the commit titles since the last
 `v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the
 major version, `feat` the minor, and `fix` or `perf` the patch. Other types
 release nothing. It then builds and tests `main` again, stamps the version
-into the app and publishes a GitHub release with `AI-Usage.zip` and its
-checksum.
+into the app and publishes a GitHub release with the archive, named after the
+version (`AI-Usage-1.2.3.zip`), and its checksum.
 
 The branch and tag rules for this repository are kept in `.github/rulesets`.

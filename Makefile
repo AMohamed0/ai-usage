@@ -17,13 +17,15 @@ test: build
 
 lint:
 	sh -n scripts/package.sh
-	@if command -v shellcheck >/dev/null; then shellcheck scripts/package.sh; fi
+	sh -n scripts/release.sh
+	@if command -v shellcheck >/dev/null; then shellcheck scripts/*.sh; fi
 	@if command -v actionlint >/dev/null; then actionlint; fi
 	plutil -lint Resources/Info.plist
 	python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in map(pathlib.Path, ["scripts/install.py", "scripts/version.py", "Tests/install.py", "Tests/version.py"])]'
 	swift build $(SWIFT_FLAGS) -Xswiftc -warnings-as-errors
 	git diff --check
 	git diff --cached --check
+	git diff --check "$$(git hash-object -t tree /dev/null)" HEAD
 
 preview:
 	swift build $(SWIFT_FLAGS) --product AIUsage

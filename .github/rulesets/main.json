@@ -22,9 +22,10 @@
     {
       "type": "required_status_checks",
       "parameters": {
-        "strict_required_status_checks_policy": false,
+        "strict_required_status_checks_policy": true,
         "required_status_checks": [
           { "context": "Conventional PR title", "integration_id": 15368 },
+          { "context": "Lint workflows and scripts", "integration_id": 15368 },
           { "context": "Lint, test and package", "integration_id": 15368 }
         ]
       }
