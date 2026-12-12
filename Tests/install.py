@@ -1,6 +1,7 @@
 """Exercise installation in a temporary home, including real capture and hook commands."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -109,6 +110,12 @@ with tempfile.TemporaryDirectory() as temp:
     assert agy_merged["rows"][0]["percent"] == 60
     assert "updatedAt" not in agy_merged["rows"][0]
     assert [row["updatedAt"] for row in agy_merged["rows"][1:]] == [first_timestamp] * 3
+
+    # Explicit removals must work even if no active window accompanies them.
+    disabled = {key: {"disabled": True} for key in json.loads(agy_payload)["quota"]}
+    subprocess.run(["/bin/sh", "-c", agy_line["command"]], env=env, check=True,
+                   input=json.dumps({"quota": disabled}).encode())
+    assert json.loads((cache / "antigravity.json").read_text())["rows"] == []
 
     # Fields the CLIs add to our entries do not stop a reinstall or the uninstall from matching them.
     codex_config["hooks"]["Stop"][1]["hooks"][0]["timeout"] = 30

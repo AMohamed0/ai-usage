@@ -83,6 +83,7 @@ public enum Quotas {
     private struct Google: Decodable {
         struct Bucket: Decodable {
             let window, name, reset_time: String?
+            let disabled: Bool?
             let remaining_fraction, remaining_amount, reset_in_seconds: Double?
 
             var label: String {
@@ -104,9 +105,11 @@ public enum Quotas {
         guard output.status == nil || output.status == "SUCCESS" else { throw ReadError.unavailable }
         let (iso, precise) = dateFormatters()
         var rows: [Window] = []
-        for group in output.command.data.groups {
+        let groups = output.command.data.groups
+        guard groups.contains(where: { !$0.buckets.isEmpty }) else { throw ReadError.unavailable }
+        for group in groups {
             let name = googleGroupName(group.name)
-            for bucket in group.buckets {
+            for bucket in group.buckets where bucket.disabled != true {
                 let reset = try parseReset(time: bucket.reset_time, seconds: bucket.reset_in_seconds,
                                            at: now, iso: iso, precise: precise)
                 let percent = bucket.remaining_fraction.map { $0 * 100 }
@@ -114,7 +117,6 @@ public enum Quotas {
                                        count: percent == nil ? bucket.remaining_amount : nil, reset: reset))
             }
         }
-        guard !rows.isEmpty else { throw ReadError.unavailable }
         return arrangeGoogle(rows)
     }
 
@@ -149,7 +151,7 @@ public enum Quotas {
             rows.append(try Window(group: group, label: label, percent: percent,
                                    count: percent == nil ? bucket.remaining_amount : nil, reset: reset))
         }
-        guard !rows.isEmpty else { throw ReadError.unavailable }
+        guard !rows.isEmpty || !dropped.isEmpty else { throw ReadError.unavailable }
         return StatusLineQuota(rows: arrangeGoogle(rows), dropped: dropped)
     }
 
