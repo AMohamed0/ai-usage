@@ -84,15 +84,21 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
 /// The first-launch question as the system lays it out, without showing it on screen.
 @MainActor
 private func writeSetup(path: String) throws {
+    // AppKit resolves some alert colors at creation and others while drawing.
+    let previous = NSApp.appearance
+    defer { NSApp.appearance = previous }
     for (appearance, name) in [(NSAppearance.Name.darkAqua, "-dark.png"), (.aqua, "-light.png")] {
+        NSApp.appearance = NSAppearance(named: appearance)
         let alert = Setup.alert(moving: true)
         // The bundle supplies the icon in the app. A bare executable has none.
         alert.icon = NSImage(contentsOfFile: "docs/icon.png")
-        alert.window.appearance = NSAppearance(named: appearance)
+        alert.window.appearance = NSApp.appearance
+        alert.window.backgroundColor = .windowBackgroundColor
         alert.layout()
         guard let view = alert.window.contentView?.superview ?? alert.window.contentView else {
             throw ReadError.unavailable
         }
+        view.layoutSubtreeIfNeeded()
         try write(view, to: path + name)
     }
 }
@@ -100,7 +106,9 @@ private func writeSetup(path: String) throws {
 @MainActor
 private func write(_ view: NSView, to path: String) throws {
     guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw ReadError.unavailable }
-    view.cacheDisplay(in: view.bounds, to: image)
+    view.effectiveAppearance.performAsCurrentDrawingAppearance {
+        view.cacheDisplay(in: view.bounds, to: image)
+    }
     guard let png = image.representation(using: .png, properties: [:]) else { throw ReadError.unavailable }
     try png.write(to: URL(fileURLWithPath: path))
 }
