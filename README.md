@@ -1,45 +1,46 @@
+<div align="center">
+
+<img src="docs/icon.png" width="96" height="96" alt="">
+
 # AI Usage
 
-[![Release](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml)
+**Your Codex, Claude Code and Antigravity allowances, in the macOS menu bar.**
 
-A macOS menu bar app that shows how much of your OpenAI Codex, Claude Code and
-Google Antigravity subscription allowances is left, and when each one resets.
-It reads the figures from the CLIs you already use, updates as you work, and
-keeps everything on your Mac.
+See what is left and when it resets, without leaving your work.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
-  <img src="docs/panel-light.png" width="358" alt="The AI Usage menu with remaining percentages and reset countdowns for Codex, Claude Code and Antigravity">
-</picture>
+[![Release](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/releases/latest)
+![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)
+![Swift 6](https://img.shields.io/badge/Swift-6-orange)
 
-The picture uses sample values.
+<br>
 
-## What it shows
+<img src="docs/panel-light.png" width="330" alt="The AI Usage menu in light mode, with a bar, a remaining percentage and a reset countdown for each Codex, Claude Code and Antigravity allowance">
+&nbsp;&nbsp;
+<img src="docs/panel-dark.png" width="330" alt="The same menu in dark mode">
 
-- The remaining share of each allowance window, such as 5 hours or weekly,
-  and a countdown to its reset. Hover over a countdown for the local date and time.
-- **Low** at 20% or less, **Used up** at zero, and **Unknown** when a provider
-  does not report a reset time.
-- The age of each reading. A reading is marked **Stale** after ten minutes or a
-  failed refresh, and a section shows **Updating** while it is being read.
-- Counts in their original units when a provider reports a number, not a percentage.
+<sub>Sample values.</sub>
 
-There is no Dock icon or window. **Settings** has an option to open at login,
-which is off by default.
+</div>
 
-## Requirements
+## What you get
 
-- macOS 13 or later.
-- At least one of the `codex`, `claude` and `agy` CLIs, signed in with a
-  subscription. No API keys are used. The app looks for `codex` and `agy` in
-  `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`. `agy` must be
-  1.5.22 or newer.
-- To build: Swift 6 or newer with the macOS Command Line Tools, Make and
-  Python 3.9 or newer.
+- **Every allowance in one place.** The 5-hour, daily and weekly windows of each provider, with a countdown to the reset.
+- **Live readings.** The CLIs you already use report in as you work. There is nothing to refresh.
+- **No guessing.** Each reading shows its age, and one that is out of date says so.
+- **Private.** Everything stays on your Mac. No API keys, no server, no telemetry.
+- **Out of the way.** Menu bar only: no Dock icon, no window, and it opens at login only if you turn that on.
+
+| In the menu | Meaning |
+| --- | --- |
+| **Low** | 20% or less is left |
+| **Used up** | Nothing is left until the reset |
+| **Stale** | The reading is over ten minutes old, or the last refresh failed |
+| **Awaiting refresh** | The reset time has passed and the new allowance is not reported yet |
+| **Unknown** | The provider gave no reset time |
 
 ## Install
 
-### From source
+You need macOS 13 or later, Swift 6 with the Command Line Tools, Python 3.9 or later, and at least one of the `codex`, `claude` and `agy` CLIs signed in with a subscription.
 
 ```sh
 git clone https://github.com/AMohamed0/ai-usage.git
@@ -47,97 +48,93 @@ cd ai-usage
 make run
 ```
 
-This builds the app, installs it to `~/Applications/AI Usage.app`, opens it and
-connects the three CLIs. It needs no administrator rights. The installer makes
-one change to each of these files and `make uninstall` removes exactly that change:
+This builds the app, installs it to `~/Applications`, opens it and connects the CLIs. Then:
+
+1. Run `/hooks` in Codex and approve the new hook.
+2. Restart any open Claude Code session.
+
+To remove the app and everything the installer changed, run `make uninstall`.
+
+<details>
+<summary><b>What the installer changes</b></summary>
+<br>
+
+One addition to each file. Nothing needs administrator rights.
 
 | File | Change |
 | --- | --- |
-| `~/.claude/settings.json` | Adds one guarded command to an existing status line command that starts with `input=$(cat); `. The display is unchanged. Other status lines are left alone. |
+| `~/.claude/settings.json` | Adds one guarded command to a status line command that starts with `input=$(cat); `. The display is unchanged, and any other status line is left alone. |
 | `~/.codex/hooks.json` | Adds a Stop hook. Existing hooks are kept. |
 | `~/.gemini/antigravity-cli/settings.json` | Adds a `statusLine` with `stack_with_default`, which keeps the built-in display. An existing custom status line is left alone. |
 
-Symlinked files are followed, so settings kept in a dotfiles repository stay
-where they are. Two steps remain after installing:
+Symlinked files are followed, so settings kept in a dotfiles repository stay where they are. The app looks for `codex` and `agy` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and `agy` must be 1.5.22 or newer.
 
-1. Run `/hooks` in Codex and approve the new hook. Codex skips a hook until you do.
-2. Restart any open Claude Code session. Its first reading arrives with the
-   next response.
+</details>
 
-### Prebuilt app
+<details>
+<summary><b>Use the prebuilt app</b></summary>
+<br>
 
-Each [release](https://github.com/AMohamed0/ai-usage/releases) has
-an archive for Apple Silicon named after its version, such as
-`AI-Usage-1.2.3.zip`, and its SHA-256 checksum:
+Each [release](https://github.com/AMohamed0/ai-usage/releases) has an archive for Apple Silicon named after its version, with a SHA-256 checksum:
 
 ```sh
 shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
 ```
 
-The app has an ad hoc signature and is not notarized, so macOS blocks it the
-first time. Allow it under **System Settings > Privacy & Security**. The
-prebuilt app does not connect the CLIs. Without the source install, Codex and
-Antigravity are still read every five minutes and Claude Code is not read at all.
+Two limits:
 
-## How readings stay current
+- The app is not notarized, so macOS blocks a copy downloaded in a browser. Allow it under **System Settings > Privacy & Security**.
+- It does not connect the CLIs. Codex and Antigravity are read every five minutes, and Claude Code is not read at all. Install from source for live readings.
 
-| Provider | Read from | Live update | Scheduled read |
-| --- | --- | --- | --- |
-| OpenAI Codex | [`codex app-server`](https://developers.openai.com/codex/app-server/), method `account/rateLimits/read` | [Stop hook](https://developers.openai.com/codex/hooks/) when a turn ends | Every five minutes |
-| Claude Code | [Status line](https://code.claude.com/docs/en/statusline) `rate_limits` | Each status line update | None |
-| Google Antigravity | [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/) | [Status line](https://antigravity.google/docs/cli/statusline/) `quota` | Every five minutes |
+</details>
 
-Codex and Antigravity are also read at launch, after wake, on manual refresh
-(Command-R) and when you open the menu with a reading older than a minute.
-The scheduled read picks up usage from other devices. Claude Code has no
-command to read limits on demand, so usage from other devices appears with the
-next Claude Code response.
+## How it stays current
 
-Details worth knowing:
+| Provider | Live update | Scheduled read |
+| --- | --- | --- |
+| OpenAI Codex | When a turn ends | Every five minutes |
+| Claude Code | With each response | None |
+| Google Antigravity | With each status line update | Every five minutes |
 
-- Bursts of events are combined, and a provider that is already being read is
-  not read again.
-- An Antigravity status line event can cover only some windows. The others
-  keep their values, and their model group shows its own age until the next
-  full read.
-- A window whose reset time has passed shows **Awaiting refresh** until it is
-  reported again.
-- The Codex per-limit map takes precedence over the legacy single-bucket view.
+Codex and Antigravity are also read at launch, after wake, on Command-R, and when you open the menu with a reading over a minute old.
+
+<details>
+<summary><b>Sources and limits</b></summary>
+<br>
+
+| Provider | Read from | Live signal |
+| --- | --- | --- |
+| OpenAI Codex | [`codex app-server`](https://developers.openai.com/codex/app-server/), method `account/rateLimits/read` | [Stop hook](https://developers.openai.com/codex/hooks/) |
+| Claude Code | [Status line](https://code.claude.com/docs/en/statusline) `rate_limits` | The same status line |
+| Google Antigravity | [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/) | [Status line](https://antigravity.google/docs/cli/statusline/) `quota` |
+
+- Claude Code has no command to read limits on demand, so usage from another device appears with your next Claude Code response. For the other two, the scheduled read picks it up.
+- An Antigravity status line update can cover only some windows. The rest keep their values, and their model group shows its own age until the next full read.
+- A burst of updates counts as one, and a provider that is already being read is not read again.
+- Counts stay in their original units when a provider reports a number, not a percentage.
 - Limits of the standalone Gemini app are not tracked.
 
-To check a reading, compare it with `/status` in Codex, `/usage` in Claude Code
-or `agy usage`.
+To check a reading, compare it with `/status` in Codex, `/usage` in Claude Code or `agy usage`.
+
+</details>
+
+## Privacy
+
+- The app stores one normalized reading per provider in `~/Library/Application Support/AI Usage/`. Delete that folder to clear them.
+- It never saves raw CLI output, credentials, chat history or account identifiers.
+- The Codex hook does not read what Codex sends it, and the signals to the running app carry no data.
+- The provider CLIs use their own credentials and network connections. The app makes no connections of its own.
 
 ## Troubleshooting
 
-This prints one line per provider without opening the menu or printing raw
-responses. It exits with a nonzero status if a provider is unavailable or stale:
+Print one line per provider, without opening the menu:
 
 ```sh
 "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" --check
 ```
 
-If a section shows an error, run the provider's own command in Terminal and
-check that the CLI is signed in. Codex needs access to its state database and
-Antigravity can need a local listener, so a restricted shell may block either.
+If a provider fails, run its own command in Terminal and check that the CLI is signed in.
 
-## Privacy
+## Contributing
 
-The app keeps the latest normalized reading for each provider in
-`~/Library/Application Support/AI Usage/`. It never saves raw CLI responses,
-credentials, chat history or account identifiers. The Codex hook does not read
-what Codex sends it, and the signals to the running app carry no data. The app
-runs no server and sends no telemetry. The provider CLIs use their own
-credentials and network connections.
-
-Uninstalling leaves the readings in place. Delete that folder to clear them,
-for example after switching accounts.
-
-## Development
-
-`make lint test preview` runs every check. [CONTRIBUTING.md](CONTRIBUTING.md)
-covers the commands, the code layout, pull requests and how releases are cut.
-
-## Security
-
-See [SECURITY.md](SECURITY.md) to report a vulnerability.
+`make lint test preview` runs every check. [CONTRIBUTING.md](CONTRIBUTING.md) covers the commands, the code layout and how releases are cut. To report a vulnerability, see [SECURITY.md](SECURITY.md).

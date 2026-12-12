@@ -53,7 +53,11 @@ func renderStatePreview(at path: String) throws {
 @MainActor
 private func writeSchemes(model: Monitor, path: String) throws {
     for scheme in [ColorScheme.dark, .light] {
+        // Rounded like the menu itself, with an edge that shows on any page background.
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let view = Panel(monitor: model).background(scheme == .light ? Color.white : Color(white: 0.15))
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color(white: 0.5, opacity: 0.4)))
             .environment(\.colorScheme, scheme)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
