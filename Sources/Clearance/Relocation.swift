@@ -7,9 +7,9 @@ enum Relocation {
         case occupied, newer, launch
         var errorDescription: String? {
             switch self {
-            case .occupied: return "Check the existing AI Usage app in ~/Applications. It was left untouched."
-            case .newer: return "A newer AI Usage is already installed. Open it from ~/Applications."
-            case .launch: return "Couldn’t open the new copy of AI Usage in ~/Applications."
+            case .occupied: return "Check the existing Clearance app in ~/Applications. It was left untouched."
+            case .newer: return "A newer Clearance is already installed. Open it from ~/Applications."
+            case .launch: return "Couldn’t open the new copy of Clearance in ~/Applications."
             }
         }
     }
@@ -20,7 +20,7 @@ enum Relocation {
         let plist = bundle.appendingPathComponent("Contents/Info.plist")
         guard let data = try? Data(contentsOf: plist),
               let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              info["CFBundleIdentifier"] as? String == "local.ai-usage.menubar",
+              info["CFBundleIdentifier"] as? String == "local.clearance.menubar",
               let version = info["CFBundleShortVersionString"] as? String else { throw Failure.occupied }
         let parts = version.components(separatedBy: ".")
         let numbers = parts.compactMap(Int.init)
@@ -32,7 +32,7 @@ enum Relocation {
     static func install(_ bundle: URL, home: URL, launch: (URL) throws -> Void = { _ in }) throws -> URL {
         let manager = FileManager.default
         let folder = home.appendingPathComponent("Applications")
-        let destination = folder.appendingPathComponent("AI Usage.app")
+        let destination = folder.appendingPathComponent("Clearance.app")
         let incoming = try version(of: bundle)
         if bundle.standardizedFileURL.path == destination.standardizedFileURL.path { return destination }
         let existing = try? manager.attributesOfItem(atPath: destination.path)
@@ -41,10 +41,10 @@ enum Relocation {
             if incoming.lexicographicallyPrecedes(try version(of: destination)) { throw Failure.newer }
         }
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let stage = folder.appendingPathComponent(".ai-usage-" + UUID().uuidString)
+        let stage = folder.appendingPathComponent(".clearance-" + UUID().uuidString)
         try manager.createDirectory(at: stage, withIntermediateDirectories: false)
         let previous = stage.appendingPathComponent("previous.app")
-        let copy = stage.appendingPathComponent("AI Usage.app")
+        let copy = stage.appendingPathComponent("Clearance.app")
         // Keep the backup if even restoring it fails.
         defer {
             if !manager.fileExists(atPath: previous.path) { try? manager.removeItem(at: stage) }
@@ -71,7 +71,7 @@ enum Relocation {
         let bundle = Bundle.main.bundleURL
         guard bundle.pathExtension == "app", !CommandLine.arguments.contains(reopened),
               !Integrations.current.canConnect else { return }
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "local.ai-usage.menubar")
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "local.clearance.menubar")
         let destination = try install(bundle, home: Integrations.home) { url in
             let open = Process()
             open.executableURL = URL(fileURLWithPath: "/usr/bin/open")

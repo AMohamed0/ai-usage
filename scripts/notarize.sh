@@ -17,8 +17,8 @@ cleanup() {
 trap cleanup EXIT
 
 # Sign the tested executable without rebuilding or running it with secrets.
-ditto -x -k "dist/AI Usage.zip" "$stage"
-app="$stage/AI Usage.app"
+ditto -x -k "dist/Clearance.zip" "$stage"
+app="$stage/Clearance.app"
 codesign --verify --strict "$app"
 password=$(openssl rand -hex 32)
 security create-keychain -p "$password" "$keychain"
@@ -36,4 +36,4 @@ xcrun notarytool submit "$stage/submit.zip" --key "$stage/key.p8" --key-id "$ASC
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 ditto -c -k --keepParent "$app" "$stage/signed.zip"
-mv -f "$stage/signed.zip" "dist/AI Usage.zip"
+mv -f "$stage/signed.zip" "dist/Clearance.zip"

@@ -9,7 +9,7 @@ struct UsageApp: App {
     private let monitor = Monitor()
 
     var body: some Scene {
-        MenuBarExtra("AI Usage", systemImage: "gauge.medium") {
+        MenuBarExtra("Clearance", systemImage: "gauge.medium") {
             Panel(monitor: monitor)
         }
         .menuBarExtraStyle(.window)
@@ -28,7 +28,7 @@ final class Monitor: ObservableObject {
     private let cleanupKey = "pendingDisconnect"
     var canConnect: Bool
     private let integrations = Integrations.current
-    private let integrationQueue = DispatchQueue(label: "local.ai-usage.menubar.integrations", qos: .utility)
+    private let integrationQueue = DispatchQueue(label: "local.clearance.menubar.integrations", qos: .utility)
     private let cache = Cache()
     private let active: Bool
     private var uiTimer: Timer?
@@ -94,7 +94,7 @@ final class Monitor: ObservableObject {
             Setup.choice = true
             do {
                 try Relocation.relaunchFromApplications()
-                settingsError = "Open AI Usage from Applications to connect the CLIs."
+                settingsError = "Open Clearance from Applications to connect the CLIs."
             } catch {
                 settingsError = error.localizedDescription
             }
@@ -276,7 +276,7 @@ struct Panel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("AI Usage").font(.title3.bold())
+                Text("Clearance").font(.title3.bold())
                 Spacer()
                 Button { monitor.refresh() } label: {
                     Image(systemName: "arrow.clockwise").frame(height: 22)
@@ -314,7 +314,7 @@ struct Panel: View {
                         Text(monitor.canConnect
                              ? "Connects Claude Code, Codex and Antigravity. Approve the hook when Codex asks. "
                                 + "Codex and Antigravity also refresh every 5 minutes."
-                             : "Moves AI Usage to Applications and connects the CLIs. "
+                             : "Moves Clearance to Applications and connects the CLIs. "
                                 + "Until then, Codex and Antigravity refresh every 5 minutes.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
@@ -374,7 +374,7 @@ struct Panel: View {
         } catch { loginError = "Check Login Items in System Settings." }
         login = SMAppService.mainApp.status == .enabled
         if SMAppService.mainApp.status == .requiresApproval {
-            loginError = "Allow AI Usage in System Settings under Login Items."
+            loginError = "Allow Clearance in System Settings under Login Items."
         }
     }
 }

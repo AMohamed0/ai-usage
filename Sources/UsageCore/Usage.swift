@@ -102,9 +102,9 @@ public func countdown(_ interval: TimeInterval) -> String {
 }
 
 public enum Signals {
-    public static let codexRefresh = Notification.Name("local.ai-usage.menubar.codex-refresh")
-    public static let claudeUpdated = Notification.Name("local.ai-usage.menubar.claude-updated")
-    public static let antigravityUpdated = Notification.Name("local.ai-usage.menubar.antigravity-updated")
+    public static let codexRefresh = Notification.Name("local.clearance.menubar.codex-refresh")
+    public static let claudeUpdated = Notification.Name("local.clearance.menubar.claude-updated")
+    public static let antigravityUpdated = Notification.Name("local.clearance.menubar.antigravity-updated")
 
     public static func post(_ name: Notification.Name) {
         CFNotificationCenterPostNotificationWithOptions(
@@ -121,7 +121,7 @@ public struct Cache {
     private let directory: URL
 
     public init(directory: URL = FileManager.default.urls(for: .applicationSupportDirectory,
-                                                          in: .userDomainMask)[0].appendingPathComponent("AI Usage")) {
+                                                          in: .userDomainMask)[0].appendingPathComponent("Clearance")) {
         self.directory = directory
     }
 

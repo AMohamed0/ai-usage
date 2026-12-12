@@ -1,18 +1,18 @@
 import Foundation
 import Testing
-@testable import AIUsage
+@testable import Clearance
 
 @Suite struct RelocationTests {
     @Test func restoresPreviousCopyOnLaunchFailure() throws {
         let manager = FileManager.default
         let home = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? manager.removeItem(at: home) }
-        let incoming = home.appendingPathComponent("Downloads/AI Usage.app")
-        let installed = home.appendingPathComponent("Applications/AI Usage.app")
+        let incoming = home.appendingPathComponent("Downloads/Clearance.app")
+        let installed = home.appendingPathComponent("Applications/Clearance.app")
         let plist = "Contents/Info.plist"
         func create(_ url: URL, _ version: String) throws {
             try manager.createDirectory(at: url.appendingPathComponent("Contents"), withIntermediateDirectories: true)
-            let info = ["CFBundleIdentifier": "local.ai-usage.menubar", "CFBundleShortVersionString": version]
+            let info = ["CFBundleIdentifier": "local.clearance.menubar", "CFBundleShortVersionString": version]
             try PropertyListEncoder().encode(info).write(to: url.appendingPathComponent(plist))
         }
         try create(incoming, "1.10.0")
@@ -29,6 +29,6 @@ import Testing
         } catch Relocation.Failure.launch {}
         #expect(attempted)
         #expect(try Data(contentsOf: installed.appendingPathComponent(plist)) == previous)
-        #expect(try manager.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path) == ["AI Usage.app"])
+        #expect(try manager.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path) == ["Clearance.app"])
     }
 }
