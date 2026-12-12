@@ -48,6 +48,16 @@ struct Entry {
             exit(0)
         }
 
+        if CommandLine.arguments.contains("--relocate") {
+            do {
+                print(try Relocation.install(Bundle.main.bundleURL, home: Integrations.home).path)
+                exit(0)
+            } catch {
+                print("Couldn’t put AI Usage in ~/Applications. Another item may be in the way.")
+                exit(1)
+            }
+        }
+
         for (flag, connect) in [("--connect", true), ("--disconnect", false)]
         where CommandLine.arguments.contains(flag) {
             let report = connect ? Integrations.current.connect() : Integrations.current.disconnect()
@@ -95,15 +105,17 @@ struct Entry {
         }
         #endif
 
+        Relocation.relaunchFromApplications()
         UsageApp.main()
     }
 }
 
 extension Integrations {
     /// The shell commands written to the CLIs use `$HOME`, so the same variable decides where to look.
-    static var current: Integrations {
-        let home = ProcessInfo.processInfo.environment["HOME"].map { URL(fileURLWithPath: $0) }
+    static var home: URL {
+        ProcessInfo.processInfo.environment["HOME"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser
-        return Integrations(home: home, bundle: Bundle.main.bundleURL)
     }
+
+    static var current: Integrations { Integrations(home: home, bundle: Bundle.main.bundleURL) }
 }

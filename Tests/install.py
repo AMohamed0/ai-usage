@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -160,5 +161,28 @@ with tempfile.TemporaryDirectory() as temp:
     assert codex_file.read_text() == bad_codex
     setup("uninstall", env)
     assert codex_file.read_text() == bad_codex
+
+# 3. Another app or a link under the same name is never replaced.
+with tempfile.TemporaryDirectory() as temp:
+    home = Path(temp)
+    other = home / "Applications/AI Usage.app"
+    (other / "Contents").mkdir(parents=True)
+    (other / "Contents/Info.plist").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+        "<key>CFBundleIdentifier</key><string>example.other</string></dict></plist>"
+    )
+    env = dict(os.environ, HOME=temp, AI_USAGE_NO_NOTIFY="1")
+    failed = subprocess.run([sys.executable, "scripts/install.py", "install"], env=env, capture_output=True)
+    assert failed.returncode != 0
+    assert sorted(path.name for path in other.parent.iterdir()) == ["AI Usage.app"]
+    assert not (other / "Contents/MacOS").exists()
+
+    shutil.rmtree(other)
+    target = home / "elsewhere.app"
+    target.mkdir()
+    other.symlink_to(target)
+    failed = subprocess.run([sys.executable, "scripts/install.py", "install"], env=env, capture_output=True)
+    assert failed.returncode != 0
+    assert other.is_symlink() and not any(target.iterdir())
 
 print("Passed installation, capture, hook and uninstall checks")

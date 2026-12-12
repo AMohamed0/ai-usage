@@ -40,11 +40,11 @@ See what is left and when it resets, without leaving your work.
 
 You need macOS 13 or later on Apple Silicon, and at least one of the `codex`, `claude` and `agy` CLIs signed in with a subscription.
 
-1. Download the latest [release](https://github.com/AMohamed0/ai-usage/releases/latest), unzip it and move **AI Usage** to your Applications folder.
-2. Open it. The app is not notarized, so macOS blocks the first launch: allow it under **System Settings > Privacy & Security**.
-3. Run `/hooks` in Codex and approve the new hook.
+1. Download the latest [release](https://github.com/AMohamed0/ai-usage/releases/latest) and unzip it.
+2. Open **AI Usage**. The app is not notarized, so macOS blocks the first launch: allow it under **System Settings > Privacy & Security**.
+3. Run `/hooks` in Codex and approve the new hook. Codex asks this of every hook.
 
-On launch the app connects the CLIs for live readings. **Settings > Live updates** turns that off and removes everything it added.
+The app moves itself to `~/Applications` and connects the CLIs for live readings. **Settings > Live updates** turns that off and removes everything it added.
 
 <details>
 <summary><b>What the app changes</b></summary>
@@ -59,7 +59,7 @@ One addition to each file. Nothing needs administrator rights.
 | `~/.gemini/antigravity-cli/settings.json` | Adds a `statusLine` with `stack_with_default`, which keeps the built-in display. An existing custom status line is left alone. |
 
 - Key order, numbers and text elsewhere in each file stay as they were, and symlinked files are followed, so settings kept in a dotfiles repository stay where they are.
-- The commands point at the app in `/Applications` or `~/Applications`. Run from anywhere else, the app reads Codex and Antigravity every five minutes and changes nothing.
+- The commands point at the app in `~/Applications`, or in `/Applications` if you put it there yourself. A copy opened from anywhere else moves to `~/Applications` first, replaces an older copy and closes it.
 - The app looks for `codex` and `agy` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and `agy` must be 1.5.22 or newer.
 
 </details>
