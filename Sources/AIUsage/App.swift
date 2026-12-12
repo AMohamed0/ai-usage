@@ -24,52 +24,163 @@ final class Monitor: ObservableObject {
     @Published var now = Date()
     private let cache = Cache()
     private let active: Bool
-    private var timer: Timer?
-    private var wake: NSObjectProtocol?
-    private var nextPoll = Date.distantPast
+    private var uiTimer: Timer?
+    private var fallbackTimers: [Provider: Timer] = [:]
+    private var observers: [NSObjectProtocol] = []
+    private var cacheCoalesceTasks: [Provider: Task<Void, Never>] = [:]
+    private var codexCoalesceTask: Task<Void, Never>?
+    private var pendingCodexRefresh = false
+    private let fallbackInterval: TimeInterval = 300
 
     init(active: Bool = true) {
         self.active = active
         guard active else { return }
         for provider in Provider.allCases { readings[provider] = cache.load(provider) }
-        refresh()
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.tick() }
-        }
-        wake = NSWorkspace.shared.notificationCenter.addObserver(
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.refresh() }
+            Task { @MainActor [weak self] in
+                // The network is rarely ready the moment the Mac wakes.
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                self?.refresh()
+            }
+        })
+        // The panel is this app's only window that takes key status. Its onAppear runs on
+        // the first opening only, so opening and closing are tracked through key status.
+        for (name, opened) in [(NSWindow.didBecomeKeyNotification, true), (NSWindow.didResignKeyNotification, false)] {
+            observers.append(NotificationCenter.default.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in opened ? self?.panelOpened() : self?.panelClosed() }
+            })
+        }
+        let distributed = DistributedNotificationCenter.default()
+        observers.append(distributed.addObserver(
+            forName: Signals.codexRefresh, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.handleCodexSignal() }
+        })
+        for (name, provider) in [(Signals.claudeUpdated, Provider.claude), (Signals.antigravityUpdated, .antigravity)] {
+            observers.append(distributed.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.handleCacheSignal(provider) }
+            })
+        }
+        scheduleFallback(for: .codex)
+        scheduleFallback(for: .antigravity)
+        refresh()
+    }
+
+    /// Catches up on anything missed while closed, then keeps countdowns moving while open.
+    private func panelOpened() {
+        now = Date()
+        for provider in Provider.allCases { reloadCache(provider) }
+        for provider in [Provider.codex, .antigravity]
+        where readings[provider].map({ now.timeIntervalSince($0.at) > 60 }) ?? true {
+            refresh(provider)
+        }
+        uiTimer?.invalidate()
+        uiTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.now = Date() }
         }
     }
 
-    func tick() {
-        guard active else { return }
-        now = Date()
-        readings[.claude] = cache.load(.claude)
-        if now >= nextPoll { refresh() }
+    private func panelClosed() {
+        uiTimer?.invalidate()
+        uiTimer = nil
     }
 
     func refresh() {
+        guard active else { return }
         now = Date()
-        nextPoll = now.addingTimeInterval(300)
-        readings[.claude] = cache.load(.claude)
-        for provider in [Provider.codex, .antigravity] where !busy.contains(provider) {
-            busy.insert(provider)
-            Task {
-                defer { busy.remove(provider) }
-                do {
-                    let value = try await Task.detached(priority: .utility) {
-                        try Commands().read(provider)
-                    }.value
-                    readings[provider] = value
-                    now = Date()
-                    failures[provider] = nil
-                    do { try cache.save(value, for: provider) }
-                    catch { failures[provider] = "Couldn’t save the latest reading." }
-                } catch {
-                    failures[provider] = Self.message(for: error, provider: provider)
+        reloadCache(.claude)
+        reloadCache(.antigravity)
+        refresh(.codex)
+        refresh(.antigravity)
+    }
+
+    private func handleCacheSignal(_ provider: Provider) {
+        guard active else { return }
+        cacheCoalesceTasks[provider]?.cancel()
+        cacheCoalesceTasks[provider] = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            self?.reloadCache(provider)
+        }
+    }
+
+    private func handleCodexSignal() {
+        guard active else { return }
+        codexCoalesceTask?.cancel()
+        codexCoalesceTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, let self else { return }
+            if self.busy.contains(.codex) {
+                self.pendingCodexRefresh = true
+            } else {
+                self.refresh(.codex)
+            }
+        }
+    }
+
+    private func reloadCache(_ provider: Provider) {
+        guard let saved = cache.load(provider) else { return }
+        if let current = readings[provider] {
+            guard saved.at >= current.at else { return }
+            let isFresher = saved.at > current.at
+            if isFresher || saved != current {
+                readings[provider] = saved
+                if isFresher { failures[provider] = nil }
+                now = Date()
+            }
+        } else {
+            readings[provider] = saved
+            failures[provider] = nil
+            now = Date()
+        }
+    }
+
+    private func scheduleFallback(for provider: Provider) {
+        fallbackTimers[provider]?.invalidate()
+        let timer = Timer.scheduledTimer(withTimeInterval: fallbackInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refresh(provider) }
+        }
+        timer.tolerance = 30
+        fallbackTimers[provider] = timer
+    }
+
+    private func refresh(_ provider: Provider) {
+        guard active, provider != .claude, !busy.contains(provider) else { return }
+        busy.insert(provider)
+        failures[provider] = nil
+        now = Date()
+        Task {
+            defer {
+                busy.remove(provider)
+                scheduleFallback(for: provider)
+                if provider == .codex && pendingCodexRefresh {
+                    pendingCodexRefresh = false
+                    handleCodexSignal()
                 }
+            }
+            do {
+                let value = try await Task.detached(priority: .utility) {
+                    try Commands().read(provider)
+                }.value
+                do {
+                    // A status line capture may have stored something newer in the meantime.
+                    let saved = try cache.save(value, for: provider)
+                    readings[provider] = saved ? value : cache.load(provider) ?? value
+                    failures[provider] = nil
+                } catch {
+                    readings[provider] = value
+                    failures[provider] = "Couldn’t save the latest reading."
+                }
+                now = Date()
+            } catch {
+                failures[provider] = Self.message(for: error, provider: provider)
+                now = Date()
             }
         }
     }
@@ -100,13 +211,12 @@ struct Panel: View {
                 Text("AI Usage").font(.title3.bold())
                 Text("Remaining · Resets in").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                if !monitor.busy.isEmpty { ProgressView().controlSize(.small) }
                 Button { monitor.refresh() } label: {
-                    Image(systemName: "arrow.clockwise").frame(width: 22, height: 22)
+                    Image(systemName: "arrow.clockwise").frame(width: 22, height: 22, alignment: .trailing)
                 }
                 .buttonStyle(PanelButton())
-                .disabled(!monitor.busy.isEmpty)
-                .help("Refresh Codex and Antigravity and reload the Claude reading")
+                .disabled(monitor.busy.isSuperset(of: [.codex, .antigravity]))
+                .help("Refresh Codex and Antigravity and reload cached readings")
                 .accessibilityLabel("Refresh usage")
                 .keyboardShortcut("r")
             }
@@ -122,7 +232,7 @@ struct Panel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Open at login", isOn: Binding(get: { login }, set: setLogin))
                     if let loginError { Text(loginError).foregroundStyle(.secondary) }
-                    Text("Codex and Antigravity refresh every 5 minutes. Claude updates during CLI use.")
+                    Text("Updates automatically during CLI use, with a 5-minute fallback for Codex and Antigravity.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.callout).padding(16)
@@ -139,10 +249,7 @@ struct Panel: View {
             .padding(.horizontal, 16).padding(.vertical, 11)
         }
         .frame(width: 358)
-        .onAppear {
-            monitor.tick()
-            login = SMAppService.mainApp.status == .enabled
-        }
+        .onAppear { login = SMAppService.mainApp.status == .enabled }
     }
 
     private var sections: some View {

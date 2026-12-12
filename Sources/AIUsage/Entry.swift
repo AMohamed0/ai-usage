@@ -10,12 +10,41 @@ struct Entry {
             // Only normalized quota fields leave this process. No CLI output or transcript is logged.
             let data = FileHandle.standardInput.readDataToEndOfFile()
             if let rows = try? Quotas.claude(data) {
-                let cache = ProcessInfo.processInfo.environment["AI_USAGE_CACHE"].map {
-                    Cache(directory: URL(fileURLWithPath: $0))
-                } ?? Cache()
-                do { try cache.save(Snapshot(rows: rows), for: .claude) }
-                catch { exit(1) }
+                let override = ProcessInfo.processInfo.environment["AI_USAGE_CACHE"]
+                let cache = override.map { Cache(directory: URL(fileURLWithPath: $0)) } ?? Cache()
+                do {
+                    if try cache.save(Snapshot(rows: rows), for: .claude), override == nil {
+                        Signals.post(Signals.claudeUpdated)
+                    }
+                } catch { exit(1) }
             }
+            exit(0)
+        }
+
+        if CommandLine.arguments.contains("--capture-agy") {
+            // Only normalized quota fields leave this process. No CLI output or transcript is logged.
+            let data = FileHandle.standardInput.readDataToEndOfFile()
+            let now = Date()
+            if let quota = try? Quotas.googleStatusLine(data, at: now) {
+                let override = ProcessInfo.processInfo.environment["AI_USAGE_CACHE"]
+                let cache = override.map { Cache(directory: URL(fileURLWithPath: $0)) } ?? Cache()
+                do {
+                    let snapshot = Snapshot(at: now, rows: quota.rows)
+                    if try cache.merge(snapshot, for: .antigravity, dropping: quota.dropped,
+                                       arrange: Quotas.arrangeGoogle), override == nil {
+                        Signals.post(Signals.antigravityUpdated)
+                    }
+                } catch { exit(1) }
+            }
+            exit(0)
+        }
+
+        if CommandLine.arguments.contains("--notify-codex") {
+            // Never read, log or store hook stdin. Signal the running app only and return {}.
+            if ProcessInfo.processInfo.environment["AI_USAGE_NO_NOTIFY"] == nil {
+                Signals.post(Signals.codexRefresh)
+            }
+            print("{}")
             exit(0)
         }
 
@@ -50,6 +79,11 @@ struct Entry {
         #if DEBUG
         if let index = CommandLine.arguments.firstIndex(of: "--preview"), index + 1 < CommandLine.arguments.count {
             try renderPreview(at: CommandLine.arguments[index + 1])
+            exit(0)
+        }
+        if let index = CommandLine.arguments.firstIndex(of: "--preview-states"),
+           index + 1 < CommandLine.arguments.count {
+            try renderStatePreview(at: CommandLine.arguments[index + 1])
             exit(0)
         }
         #endif

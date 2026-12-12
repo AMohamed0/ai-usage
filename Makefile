@@ -26,6 +26,7 @@ lint:
 preview:
 	swift build $(SWIFT_FLAGS) --product AIUsage
 	.build/debug/AIUsage --preview .build/panel
+	.build/debug/AIUsage --preview-states .build/states
 
 install: build
 	python3 scripts/install.py install
