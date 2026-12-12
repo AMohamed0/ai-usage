@@ -49,7 +49,7 @@ public struct Commands {
             func send(_ request: String) throws {
                 try writer.write(contentsOf: Data((request + "\n").utf8))
             }
-            try send(#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"ai_usage","version":"1.0"}}}"#)
+            try send(#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"clearance","version":"1.0"}}}"#)
             _ = try stream.response(id: 1)
             try send(#"{"method":"initialized"}"#)
             try send(#"{"id":2,"method":"account/rateLimits/read","params":null}"#)

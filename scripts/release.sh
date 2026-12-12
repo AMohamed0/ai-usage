@@ -10,21 +10,21 @@ esac
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-ditto -x -k "dist/AI Usage.zip" "$stage"
-app="$stage/AI Usage.app"
+ditto -x -k "dist/Clearance.zip" "$stage"
+app="$stage/Clearance.app"
 codesign --verify --strict "$app"
 for key in CFBundleShortVersionString CFBundleVersion; do
     found=$(plutil -extract "$key" raw "$app/Contents/Info.plist")
     if [ "$found" != "$version" ]; then
-        echo "Expected $key=$version, found $found. Build with AI_USAGE_VERSION=$version." >&2
+        echo "Expected $key=$version, found $found. Build with CLEARANCE_VERSION=$version." >&2
         exit 1
     fi
 done
 
-name="AI-Usage-$version.zip"
+name="Clearance-$version.zip"
 mkdir -p dist/release
-rm -f dist/release/AI-Usage-*
-cp "dist/AI Usage.zip" "dist/release/$name"
+rm -f dist/release/Clearance-*
+cp "dist/Clearance.zip" "dist/release/$name"
 cd dist/release
 shasum -a 256 "$name" > "$name.sha256"
 shasum -a 256 -c "$name.sha256"

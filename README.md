@@ -2,16 +2,16 @@
 
 <img src="docs/icon.png" width="82" height="82" alt="">
 
-# AI Usage
+# Clearance
 
 Check your **Codex**, **Claude Code** and **Antigravity** limits from the macOS menu bar.
 
-[![Release](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/releases/latest) [![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)](#install) [![Swift 6](https://img.shields.io/badge/Swift-6-orange)](CONTRIBUTING.md)
+[![Release](https://github.com/AMohamed0/clearance/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/clearance/releases/latest) [![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)](#install) [![Swift 6](https://img.shields.io/badge/Swift-6-orange)](CONTRIBUTING.md)
 
-[Download](https://github.com/AMohamed0/ai-usage/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
+[Download](https://github.com/AMohamed0/clearance/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
 
-<img src="docs/panel-light.png" width="316" alt="AI Usage menu in light mode showing OpenAI Codex, Claude Code and Google Antigravity allowance bars, percentages and reset countdowns">
-<img src="docs/panel-dark.png" width="316" alt="AI Usage menu in dark mode showing separate model groups, low and used-up states, and remaining counts">
+<img src="docs/panel-light.png" width="316" alt="Clearance menu in light mode showing OpenAI Codex, Claude Code and Google Antigravity allowance bars, percentages and reset countdowns">
+<img src="docs/panel-dark.png" width="316" alt="Clearance menu in dark mode showing separate model groups, low and used-up states, and remaining counts">
 
 Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
@@ -19,7 +19,7 @@ Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
 ## Install
 
-Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/ai-usage/releases/latest) and open **AI Usage**. If macOS blocks an unnotarized build, check **System Settings → Privacy & Security**.
+Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest) and open **Clearance**. If macOS blocks an unnotarized build, check **System Settings → Privacy & Security**.
 
 <p align="center">
   <picture>
@@ -67,12 +67,12 @@ A timeout leaves the last known amounts visible with a **Stale** label. Once a w
 ## When readings change
 
 <p align="center">
-  <img src="docs/updates.svg" width="640" alt="How each CLI updates AI Usage: OpenAI Codex uses a Stop hook to trigger checks plus 5-minute and Command-R checks; Claude Code updates only via its status line with no background checks; Google Antigravity uses its status line plus 5-minute and Command-R checks">
+  <img src="docs/updates.svg" width="640" alt="How each CLI updates Clearance: OpenAI Codex uses a Stop hook to trigger checks plus 5-minute and Command-R checks; Claude Code updates only via its status line with no background checks; Google Antigravity uses its status line plus 5-minute and Command-R checks">
 </p>
 
 With **Live updates** on, [Codex](https://developers.openai.com/codex/hooks/) triggers a check after each turn. [Claude Code](https://code.claude.com/docs/en/statusline) and [Antigravity](https://antigravity.google/docs/cli/statusline/) report usage through their status lines.
 
-**⌘R** checks Codex and Antigravity and reloads the latest saved Claude reading. AI Usage also checks Codex and Antigravity at launch, after wake and when you open the menu with readings over a minute old.
+**⌘R** checks Codex and Antigravity and reloads the latest saved Claude reading. Clearance also checks Codex and Antigravity at launch, after wake and when you open the menu with readings over a minute old.
 
 <details>
 <summary><strong>Why does web usage look different?</strong></summary>
@@ -86,7 +86,7 @@ Antigravity can update one window at a time. Other windows keep their original t
 <details>
 <summary><strong>What changes on my Mac?</strong></summary>
 
-The app uses your signed-in CLIs. You don’t need API keys. They handle credentials and network requests. AI Usage stores normalized readings in `~/Library/Application Support/AI Usage/`. It saves no transcripts, raw responses or credentials. Delete that folder to clear the cache.
+The app uses your signed-in CLIs. You don’t need API keys. They handle credentials and network requests. Clearance stores normalized readings in `~/Library/Application Support/Clearance/`. It saves no transcripts, raw responses or credentials. Delete that folder to clear the cache.
 
 | Settings file | Live updates |
 | :--- | :--- |
@@ -106,17 +106,17 @@ Compare the menu with `/status` in Codex, `/usage` in Claude Code or `agy usage`
 Run a local check without opening the menu.
 
 ```sh
-"$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" --check
+"$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" --check
 ```
 
 To verify a release, download the ZIP and its matching checksum into the same folder. Run this there with the version you downloaded.
 
 ```sh
-shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
+shasum -a 256 -c Clearance-1.0.0.zip.sha256
 ```
 
 </details>
 
 ---
 
-[Contributing](CONTRIBUTING.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Build status](https://github.com/AMohamed0/ai-usage/actions/workflows/ci.yml)
+[Contributing](CONTRIBUTING.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Build status](https://github.com/AMohamed0/clearance/actions/workflows/ci.yml)

@@ -10,8 +10,18 @@ public struct Integrations: Sendable {
 
         /// The executable as a shell sees it. `$HOME` keeps settings that are shared between Macs valid.
         var executable: String {
-            (self == .user ? "$HOME" : "") + "/Applications/AI Usage.app/Contents/MacOS/AIUsage"
+            (self == .user ? "$HOME" : "") + "/Applications/Clearance.app/Contents/MacOS/Clearance"
         }
+    }
+
+    /// Previous app bundle locations cleaned up automatically when connecting or disconnecting.
+    private static let legacyExecutables = [
+        "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage",
+        "/Applications/AI Usage.app/Contents/MacOS/AIUsage"
+    ]
+
+    private static var allExecutables: [String] {
+        Location.allCases.map(\.executable) + legacyExecutables
     }
 
     public struct Report: Sendable {
@@ -62,8 +72,8 @@ public struct Integrations: Sendable {
     public init(home: URL, bundle: URL) {
         self.home = home
         let path = bundle.resolvingSymlinksInPath().path
-        let user = home.appendingPathComponent("Applications/AI Usage.app").resolvingSymlinksInPath().path
-        location = path == user ? .user : path == "/Applications/AI Usage.app" ? .system : nil
+        let user = home.appendingPathComponent("Applications/Clearance.app").resolvingSymlinksInPath().path
+        location = path == user ? .user : path == "/Applications/Clearance.app" ? .system : nil
     }
 
     /// The CLIs can only call an app that stays in an Applications folder.
@@ -72,7 +82,7 @@ public struct Integrations: Sendable {
     public func connect() -> Report {
         guard let location else {
             var report = Report()
-            report.record(.failed("Move AI Usage to an Applications folder to connect the CLIs."))
+            report.record(.failed("Move Clearance to an Applications folder to connect the CLIs."))
             return report
         }
         return run(location)
@@ -159,7 +169,7 @@ public struct Integrations: Sendable {
         }
 
         let ending = file.text.hasSuffix("\n") ? "\n" : ""
-        let own = Set(Location.allCases.map { Self.claudeCommand($0.executable) })
+        let own = Set(Self.allExecutables.map { Self.claudeCommand($0) })
         guard let line = file.root["statusLine"] else {
             guard let location else { return .unchanged }
             let added = file.root.setting("statusLine", to: statusLine(Self.claudeCommand(location.executable)))
@@ -168,10 +178,10 @@ public struct Integrations: Sendable {
         }
         guard line.members != nil, line["type"]?.string == "command", let command = line["command"],
               let old = command.string else { return location == nil ? .unchanged : .skipped(unrecognized) }
-        let hooks = Location.allCases.map { Self.claudeHook($0.executable) }
+        let hooks = Self.allExecutables.map { Self.claudeHook($0) }
 
-        let wrappers = Location.allCases.flatMap {
-            [Self.claudeWrapper($0.executable), Self.claudeWrapper($0.executable, legacy: true)]
+        let wrappers = Self.allExecutables.flatMap {
+            [Self.claudeWrapper($0), Self.claudeWrapper($0, legacy: true)]
         }
         let wrapper = wrappers.first { old.hasPrefix($0.start) && old.hasSuffix($0.end) }
         var new = old
@@ -244,7 +254,7 @@ public struct Integrations: Sendable {
     // MARK: Codex
 
     private func codex(_ location: Location?) throws -> Outcome {
-        let ours = Set(Location.allCases.map { Self.codexCommand($0.executable) })
+        let ours = Set(Self.allExecutables.map { Self.codexCommand($0) })
         func entry(_ command: String) -> JSONNode {
             .object([("hooks", .array([.object([("type", .string("command")), ("command", .string(command))])]))])
         }
@@ -320,7 +330,7 @@ public struct Integrations: Sendable {
     // MARK: Antigravity
 
     private func antigravity(_ location: Location?) throws -> Outcome {
-        let ours = Set(Location.allCases.map { Self.antigravityCommand($0.executable) })
+        let ours = Set(Self.allExecutables.map { Self.antigravityCommand($0) })
         func statusLine(_ command: String) -> JSONNode {
             .object([("type", .string("command")), ("command", .string(command)),
                      ("stack_with_default", .scalar("true", at: nil))])
@@ -414,7 +424,7 @@ public struct Integrations: Sendable {
     }
 
     private func stage(_ text: String, beside url: URL, mode: Any, label: String) throws -> URL {
-        let temporary = url.deletingLastPathComponent().appendingPathComponent(".ai-usage-" + UUID().uuidString)
+        let temporary = url.deletingLastPathComponent().appendingPathComponent(".clearance-" + UUID().uuidString)
         let manager = FileManager.default
         guard manager.createFile(atPath: temporary.path, contents: Data(text.utf8),
                                  attributes: [.posixPermissions: 0o600]) else {

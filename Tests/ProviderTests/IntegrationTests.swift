@@ -5,17 +5,17 @@ import Testing
 @Suite struct IntegrationTests {
     let home: URL
     let manager = FileManager.default
-    let executable = "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage"
+    let executable = "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance"
 
     init() throws {
-        home = manager.temporaryDirectory.appendingPathComponent("ai-usage-" + UUID().uuidString)
+        home = manager.temporaryDirectory.appendingPathComponent("clearance-" + UUID().uuidString)
         for directory in [".claude", ".codex", ".gemini/antigravity-cli", "dotfiles"] {
             try manager.createDirectory(at: home.appendingPathComponent(directory), withIntermediateDirectories: true)
         }
     }
 
     private var installed: Integrations {
-        Integrations(home: home, bundle: home.appendingPathComponent("Applications/AI Usage.app"))
+        Integrations(home: home, bundle: home.appendingPathComponent("Applications/Clearance.app"))
     }
 
     private func url(_ path: String) -> URL { home.appendingPathComponent(path) }
@@ -78,11 +78,10 @@ import Testing
 
     """
 
-    @Test func commandsMatchEarlierInstalls() {
-        // Installs made before the app connected itself wrote exactly these strings.
-        #expect(Integrations.claudeHook(executable) == #"if [ -x "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" ]; then printf '%s' "$input" | "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" --capture-claude >/dev/null 2>&1 || true; fi; "#)
-        #expect(Integrations.codexCommand(executable) == #"if [ -x "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" ]; then "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" --notify-codex >/dev/null 2>&1 || true; fi; printf '{}\n'"#)
-        #expect(Integrations.antigravityCommand(executable) == #"if [ -x "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" ]; then "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage" --capture-agy >/dev/null 2>&1 || true; fi"#)
+    @Test func commandsMatchExpectedShape() {
+        #expect(Integrations.claudeHook(executable) == #"if [ -x "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" ]; then printf '%s' "$input" | "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" --capture-claude >/dev/null 2>&1 || true; fi; "#)
+        #expect(Integrations.codexCommand(executable) == #"if [ -x "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" ]; then "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" --notify-codex >/dev/null 2>&1 || true; fi; printf '{}\n'"#)
+        #expect(Integrations.antigravityCommand(executable) == #"if [ -x "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" ]; then "$HOME/Applications/Clearance.app/Contents/MacOS/Clearance" --capture-agy >/dev/null 2>&1 || true; fi"#)
     }
 
     @Test func connectsAndRestoresEveryFileThroughSymlinks() throws {
@@ -222,7 +221,7 @@ import Testing
                                                                           with: JSONNode.encode(wrapped)))
 
             // The copy in the other Applications folder takes the wrapper over, and either removes it.
-            let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/AI Usage.app"))
+            let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/Clearance.app"))
             #expect(claude(system.connect()) == ["Updated Claude status line."])
             #expect(try !read(claudePath).contains("$HOME/Applications"))
             #expect(claude(installed.disconnect()) == ["Updated Claude status line."])
@@ -240,7 +239,7 @@ import Testing
         #expect(try read(claudePath).hasPrefix("{\n  \"model\": \"opus\",\n  \"limit\": 1.50,\n  \"statusLine\""))
         #expect(claude(installed.connect()).isEmpty)
 
-        let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/AI Usage.app"))
+        let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/Clearance.app"))
         #expect(claude(system.connect()) == ["Updated Claude status line."])
         #expect(try !read(claudePath).contains("$HOME/Applications"))
         #expect(claude(system.disconnect()) == ["Updated Claude status line."])
@@ -286,7 +285,7 @@ import Testing
 
     @Test func refusesToConnectOutsideApplications() throws {
         try write(claudeOriginal, to: claudePath)
-        let stray = Integrations(home: home, bundle: home.appendingPathComponent("Downloads/AI Usage.app"))
+        let stray = Integrations(home: home, bundle: home.appendingPathComponent("Downloads/Clearance.app"))
         #expect(!stray.canConnect)
         let report = stray.connect()
         #expect(report.failed && report.messages.count == 1)
@@ -300,11 +299,11 @@ import Testing
         try write(agyOriginal, to: agyPath)
         _ = installed.connect()
 
-        let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/AI Usage.app"))
+        let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/Clearance.app"))
         #expect(system.canConnect)
         #expect(system.connect().messages.count == 3)
         #expect(system.connect().messages.isEmpty)
-        let path = "/Applications/AI Usage.app/Contents/MacOS/AIUsage"
+        let path = "/Applications/Clearance.app/Contents/MacOS/Clearance"
         for file in [claudePath, codexPath, agyPath] {
             let text = try read(file)
             #expect(text.contains("\\\"\(path)\\\" --"))
@@ -318,6 +317,37 @@ import Testing
         #expect(try read(claudePath) == claudeOriginal)
         #expect(try read(codexPath) == codexOriginal)
         #expect(try read(agyPath) == agyOriginal)
+    }
+
+    @Test func migratesAndRemovesLegacyAIUsageCommands() throws {
+        let legacyExec = "$HOME/Applications/AI Usage.app/Contents/MacOS/AIUsage"
+        let claudeLegacy = #"{"statusLine":{"type":"command","command":"# + JSONNode.encode("input=$(cat); " + Integrations.claudeHook(legacyExec) + #"printf "%s" "$input""#) + "}}"
+        let codexLegacy = #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo existing"}]},{"hooks":[{"type":"command","command":"# + JSONNode.encode(Integrations.codexCommand(legacyExec)) + "}]}]}}\n"
+        let agyLegacy = #"{"statusLine":{"type":"command","command":"# + JSONNode.encode(Integrations.antigravityCommand(legacyExec)) + #","stack_with_default":true}}"# + "\n"
+        try write(claudeLegacy, to: claudePath)
+        try write(codexLegacy, to: codexPath)
+        try write(agyLegacy, to: agyPath)
+
+        #expect(!installed.alreadyConnected)
+        let migrated = installed.connect()
+        #expect(!migrated.failed && migrated.messages.count == 3)
+        for file in [claudePath, codexPath, agyPath] {
+            let text = try read(file)
+            #expect(text.contains("Clearance.app/Contents/MacOS/Clearance"))
+            #expect(!text.contains("AI Usage.app"))
+        }
+        let stop = try #require(((try object(codexPath)["hooks"] as? NSDictionary)?["Stop"]) as? [NSDictionary])
+        #expect(stop.count == 2)
+
+        // Direct disconnect also cleans up legacy hooks without needing connect first.
+        try write(claudeLegacy, to: claudePath)
+        try write(codexLegacy, to: codexPath)
+        try write(agyLegacy, to: agyPath)
+        let removed = installed.disconnect()
+        #expect(!removed.failed && removed.messages.count == 3)
+        for file in [claudePath, codexPath, agyPath] {
+            #expect(try !read(file).contains("AI Usage.app"))
+        }
     }
 
     @Test func rewritingKeepsOrderAndSpelling() throws {

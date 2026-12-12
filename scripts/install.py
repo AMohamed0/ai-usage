@@ -6,9 +6,9 @@ import subprocess
 import sys
 import tempfile
 
-APP = Path.home() / "Applications/AI Usage.app"
-BUILD = Path("dist/AI Usage.zip")
-BINARY = "Contents/MacOS/AIUsage"
+APP = Path.home() / "Applications/Clearance.app"
+BUILD = Path("dist/Clearance.zip")
+BINARY = "Contents/MacOS/Clearance"
 
 
 def verify_installed_app():
@@ -18,7 +18,7 @@ def verify_installed_app():
         raise SystemExit("Refusing to uninstall through an application symlink.")
     with (contents / "Info.plist").open("rb") as stream:
         info = plistlib.load(stream)
-    if (info.get("CFBundleIdentifier"), info.get("CFBundleExecutable")) != ("local.ai-usage.menubar", "AIUsage"):
+    if (info.get("CFBundleIdentifier"), info.get("CFBundleExecutable")) != ("local.clearance.menubar", "Clearance"):
         raise SystemExit("A different app occupies the destination.")
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(APP)], check=True)
 
@@ -36,8 +36,8 @@ def main():
             verify_installed_app()
             subprocess.run([str(APP / BINARY), "--disconnect"], check=True)
             shutil.rmtree(APP)
-        elif Path(".build/release/AIUsage").exists():
-            subprocess.run([".build/release/AIUsage", "--disconnect"], check=True)
+        elif Path(".build/release/Clearance").exists():
+            subprocess.run([".build/release/Clearance", "--disconnect"], check=True)
         else:
             print("Build the app to remove its commands from the CLI settings: make build")
     else:

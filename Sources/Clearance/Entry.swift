@@ -10,7 +10,7 @@ struct Entry {
             // Only normalized quota fields leave this process. No CLI output or transcript is logged.
             let data = FileHandle.standardInput.readDataToEndOfFile()
             if let rows = try? Quotas.claude(data) {
-                let override = ProcessInfo.processInfo.environment["AI_USAGE_CACHE"]
+                let override = ProcessInfo.processInfo.environment["CLEARANCE_CACHE"]
                 let cache = override.map { Cache(directory: URL(fileURLWithPath: $0)) } ?? Cache()
                 do {
                     if try cache.save(Snapshot(rows: rows), for: .claude), override == nil {
@@ -26,7 +26,7 @@ struct Entry {
             let data = FileHandle.standardInput.readDataToEndOfFile()
             let now = Date()
             if let quota = try? Quotas.googleStatusLine(data, at: now) {
-                let override = ProcessInfo.processInfo.environment["AI_USAGE_CACHE"]
+                let override = ProcessInfo.processInfo.environment["CLEARANCE_CACHE"]
                 let cache = override.map { Cache(directory: URL(fileURLWithPath: $0)) } ?? Cache()
                 do {
                     let snapshot = Snapshot(at: now, rows: quota.rows)
@@ -41,7 +41,7 @@ struct Entry {
 
         if CommandLine.arguments.contains("--notify-codex") {
             // Never read, log or store hook stdin. Signal the running app only and return {}.
-            if ProcessInfo.processInfo.environment["AI_USAGE_NO_NOTIFY"] == nil {
+            if ProcessInfo.processInfo.environment["CLEARANCE_NO_NOTIFY"] == nil {
                 Signals.post(Signals.codexRefresh)
             }
             print("{}")

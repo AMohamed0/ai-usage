@@ -9,7 +9,7 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | Command | Result |
 | --- | --- |
 | `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
-| `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
+| `make build` | Create and verify a signed app and package it as `dist/Clearance.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
 | `make preview` | Render and check the menu in `.build/panel-*.png`, and its updating, expired, failed and settings states and the first-launch question to `.build/states-*.png` |
 | `make install` | Have the built app place itself in `~/Applications` and connect the CLIs |
@@ -31,7 +31,7 @@ The package has no external dependencies and three app modules.
 - `UsageCore` holds normalized windows, expiry, merging of partial readings,
   the signals sent to the running app and the per-provider cache files.
 - `Providers` runs the CLIs, parses their responses and adds or removes the app's commands in their settings.
-- `AIUsage` is the menu, the refresh scheduler and the entry points: `--capture-claude`,
+- `Clearance` is the menu, the refresh scheduler and the entry points: `--capture-claude`,
   `--capture-agy` and `--notify-codex` for the CLIs, and `--relocate`, `--connect` and
   `--disconnect` for the installer.
 
@@ -70,7 +70,7 @@ After a merge, the release workflow reads the commit titles since the last
 major version, `feat` the minor, and `fix` or `perf` the patch. Other types
 release nothing. It then builds and tests `main` again, stamps the version
 into the app and publishes a GitHub release with the archive, named after the
-version (`AI-Usage-1.2.3.zip`), and its checksum.
+version (`Clearance-1.0.0.zip`), and its checksum.
 
 The branch and tag rules for this repository are kept in `.github/rulesets`.
 

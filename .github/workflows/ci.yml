@@ -73,7 +73,7 @@ jobs:
       cancel-in-progress: true
     env:
       # Package the way a release does, under a version no release uses.
-      AI_USAGE_VERSION: 0.0.0
+      CLEARANCE_VERSION: 0.0.0
       SWIFT_FLAGS: -Xswiftc -warnings-as-errors
     steps:
       - name: Checkout
@@ -110,7 +110,7 @@ jobs:
           retention-days: 7
 
       - name: Verify and name the archive
-        run: sh scripts/release.sh "$AI_USAGE_VERSION"
+        run: sh scripts/release.sh "$CLEARANCE_VERSION"
 
   merge:
     name: Merge when green

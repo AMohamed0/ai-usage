@@ -1,6 +1,6 @@
-# Working on AI Usage
+# Working on Clearance
 
-- Keep provider protocols in Providers, normalized data in UsageCore and UI in AIUsage.
+- Keep provider protocols in Providers, normalized data in UsageCore and UI in Clearance.
 - Preserve the existing Claude status command, its output and the settings symlink.
 - Keep fixtures synthetic. Never log or commit account data, raw status payloads or credentials.
 - Run `make lint test preview` before delivery. Review both PNGs and exercise expired and failed states.

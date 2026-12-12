@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as temp:
     agy_target.write_text(json.dumps(agy_original, indent=2) + "\n")
 
     cache = home / "cache"
-    env = dict(os.environ, HOME=temp, AI_USAGE_CACHE=str(cache), AI_USAGE_NO_NOTIFY="1")
+    env = dict(os.environ, HOME=temp, CLEARANCE_CACHE=str(cache), CLEARANCE_NO_NOTIFY="1")
 
     setup("install", env)
     setup("install", env)
@@ -131,7 +131,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert claude_settings.is_symlink() and claude_target.read_text() == claude_original
     assert codex_hooks.is_symlink() and json.loads(codex_target.read_text()) == codex_original
     assert agy_settings.is_symlink() and json.loads(agy_target.read_text()) == agy_original
-    assert not (home / "Applications/AI Usage.app").exists()
+    assert not (home / "Applications/Clearance.app").exists()
 
     # After uninstall, Codex hook command still succeeds cleanly with {}.
     post_uninstall_out = subprocess.check_output(["/bin/sh", "-c", codex_cmd], input=b"{}", env=env)
@@ -148,7 +148,7 @@ with tempfile.TemporaryDirectory() as temp:
     }, indent=2) + "\n"
     agy_file = agy_dir / "settings.json"
     agy_file.write_text(custom_agy)
-    env = dict(os.environ, HOME=temp, AI_USAGE_NO_NOTIFY="1")
+    env = dict(os.environ, HOME=temp, CLEARANCE_NO_NOTIFY="1")
 
     setup("install", env)
     # Custom agy statusLine is untouched; new codex hooks.json was created cleanly.
@@ -172,16 +172,16 @@ with tempfile.TemporaryDirectory() as temp:
 # 3. Another app or a link under the same name is never replaced.
 with tempfile.TemporaryDirectory() as temp:
     home = Path(temp)
-    other = home / "Applications/AI Usage.app"
+    other = home / "Applications/Clearance.app"
     (other / "Contents").mkdir(parents=True)
     (other / "Contents/Info.plist").write_text(
         '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
         "<key>CFBundleIdentifier</key><string>example.other</string></dict></plist>"
     )
-    env = dict(os.environ, HOME=temp, AI_USAGE_NO_NOTIFY="1")
+    env = dict(os.environ, HOME=temp, CLEARANCE_NO_NOTIFY="1")
     failed = subprocess.run([sys.executable, "scripts/install.py", "install"], env=env, capture_output=True)
     assert failed.returncode != 0
-    assert sorted(path.name for path in other.parent.iterdir()) == ["AI Usage.app"]
+    assert sorted(path.name for path in other.parent.iterdir()) == ["Clearance.app"]
     assert not (other / "Contents/MacOS").exists()
 
     shutil.rmtree(other)
@@ -194,7 +194,7 @@ with tempfile.TemporaryDirectory() as temp:
 
     # Uninstall must apply the same checks as install, before executing any code.
     (target / "Contents/MacOS").mkdir(parents=True)
-    binary = target / "Contents/MacOS/AIUsage"
+    binary = target / "Contents/MacOS/Clearance"
     binary.write_text('#!/bin/sh\ntouch "$HOME/ran"\n')
     binary.chmod(0o755)
     for linked in (True, False):
@@ -202,16 +202,16 @@ with tempfile.TemporaryDirectory() as temp:
             other.unlink()
             target.rename(other)
         (other / "Contents/Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleIdentifier": "local.ai-usage.menubar" if linked else "test.other"
+            "CFBundleIdentifier": "local.clearance.menubar" if linked else "test.other"
         }))
         failed = subprocess.run([sys.executable, "scripts/install.py", "uninstall"], env=env, capture_output=True)
         assert failed.returncode and other.exists() and not (home / "ran").exists()
 
 # Older builds must not silently replace a newer copy.
 with tempfile.TemporaryDirectory() as temp:
-    env = dict(os.environ, HOME=temp, AI_USAGE_NO_NOTIFY="1")
+    env = dict(os.environ, HOME=temp, CLEARANCE_NO_NOTIFY="1")
     setup("install", env)
-    plist = Path(temp) / "Applications/AI Usage.app/Contents/Info.plist"
+    plist = Path(temp) / "Applications/Clearance.app/Contents/Info.plist"
     info = plistlib.loads(plist.read_bytes())
     info["CFBundleShortVersionString"] = "9999.0.0"
     plist.write_bytes(plistlib.dumps(info))
@@ -224,7 +224,7 @@ with tempfile.TemporaryDirectory() as temp:
     settings = home / ".claude/settings.json"
     settings.parent.mkdir()
     cache = home / "cache"
-    env = dict(os.environ, HOME=temp, AI_USAGE_CACHE=str(cache), AI_USAGE_NO_NOTIFY="1")
+    env = dict(os.environ, HOME=temp, CLEARANCE_CACHE=str(cache), CLEARANCE_NO_NOTIFY="1")
     payload = Path("Tests/Fixtures/claude.json").read_bytes().strip()
 
     def run(command, home_for_run=temp):

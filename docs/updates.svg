@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="332" viewBox="0 0 640 332" role="img" aria-labelledby="title desc">
-  <title id="title">How AI Usage updates each provider</title>
+  <title id="title">How Clearance updates each provider</title>
   <desc id="desc">OpenAI Codex updates via a Stop hook that triggers a check and via scheduled and manual checks. Claude Code updates only via its status line with no background checks. Google Antigravity updates via its status line and via scheduled and manual checks. All readings stay in the local cache and menu bar.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -132,7 +132,7 @@
   <rect x="484.5" y="94" width="8.5" height="2" rx="1" fill="#57e8db"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif">
-    <text x="506" y="95.5" fill="#f5f7fa" font-size="14" font-weight="650">AI Usage</text>
+    <text x="506" y="95.5" fill="#f5f7fa" font-size="14" font-weight="650">Clearance</text>
     <text x="481" y="116" fill="#8b97ad" font-size="11.5">Local cache &amp; menu</text>
     <line x1="481" y1="130" x2="601" y2="130" stroke="#343c4d" stroke-width="1"/>
 

@@ -36,13 +36,13 @@ enum Setup {
     }
 
     private static var hasInstallation: Bool {
-        FileManager.default.fileExists(atPath: Integrations.home.appendingPathComponent("Applications/AI Usage.app").path)
+        FileManager.default.fileExists(atPath: Integrations.home.appendingPathComponent("Applications/Clearance.app").path)
     }
 
     static func confirmReplacement() -> Bool {
         guard hasInstallation else { return true }
         let alert = NSAlert()
-        alert.messageText = "Replace AI Usage in Applications?"
+        alert.messageText = "Replace Clearance in Applications?"
         alert.informativeText = "Your live update preference will stay the same. A newer copy cannot be replaced by an older one."
         alert.addButton(withTitle: "Replace")
         alert.addButton(withTitle: "Cancel")
@@ -52,7 +52,7 @@ enum Setup {
 
     static func alert(moving: Bool) -> NSAlert {
         let alert = NSAlert()
-        alert.messageText = moving ? "Install AI Usage?" : "Turn on live updates?"
+        alert.messageText = moving ? "Install Clearance?" : "Turn on live updates?"
         let install = moving ? "Install in your Applications folder. " : ""
         alert.informativeText = install + "Live updates add a command to each CLI’s settings for Claude Code, Codex and Antigravity."
         alert.addButton(withTitle: moving ? "Install with Live Updates" : "Turn On")

@@ -8,7 +8,7 @@ help:
 	@echo 'make build | test | lint | preview | install | run | uninstall'
 
 build:
-	swift build $(SWIFT_FLAGS) -c release --product AIUsage
+	swift build $(SWIFT_FLAGS) -c release --product Clearance
 	sh scripts/package.sh
 
 test: build
@@ -30,10 +30,10 @@ lint:
 	git diff --check "$$(git hash-object -t tree /dev/null)" HEAD
 
 preview:
-	swift build $(SWIFT_FLAGS) --product AIUsage
+	swift build $(SWIFT_FLAGS) --product Clearance
 	mkdir -p "$(PREVIEW_DIR)"
-	.build/debug/AIUsage --preview "$(PREVIEW_DIR)/panel"
-	.build/debug/AIUsage --preview-states "$(PREVIEW_DIR)/states"
+	.build/debug/Clearance --preview "$(PREVIEW_DIR)/panel"
+	.build/debug/Clearance --preview-states "$(PREVIEW_DIR)/states"
 	swiftc -warnings-as-errors -framework AppKit Tests/preview.swift -o .build/check-preview
 	.build/check-preview "$(PREVIEW_DIR)"
 
@@ -41,7 +41,7 @@ install: build
 	python3 scripts/install.py install
 
 run: install
-	open "$(HOME)/Applications/AI Usage.app"
+	open "$(HOME)/Applications/Clearance.app"
 
 uninstall:
 	python3 scripts/install.py uninstall
