@@ -277,7 +277,6 @@ struct Panel: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("AI Usage").font(.title3.bold())
-                Text("Remaining · Resets in").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button { monitor.refresh() } label: {
                     Image(systemName: "arrow.clockwise").frame(height: 22)
@@ -290,7 +289,15 @@ struct Panel: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             Divider()
-            sections
+            HStack(spacing: 8) {
+                Text("Window")
+                Spacer()
+                Text("Remaining")
+                Text("Reset").frame(width: 68, alignment: .trailing)
+            }
+            .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            .padding(.horizontal, 16).padding(.top, 10)
+            usageList
             Divider()
             if settings {
                 VStack(alignment: .leading, spacing: 8) {
@@ -333,6 +340,19 @@ struct Panel: View {
         }
         .frame(width: 358)
         .onAppear { login = SMAppService.mainApp.status == .enabled }
+    }
+
+    /// Size to content unless it would push the menu controls off the current screen.
+    private var usageList: some View {
+        let height = NSScreen.main?.visibleFrame.height ?? 800
+        let reserved: CGFloat = settings ? (monitor.settingsError == nil ? 310 : 375) : 165
+        let limit = max(120, height - reserved)
+        return ViewThatFits(in: .vertical) {
+            sections
+            ScrollView { sections }.frame(height: limit)
+        }
+        .frame(maxHeight: limit)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var sections: some View {

@@ -43,7 +43,7 @@ func renderStatePreview(at path: String) throws {
     model.readings[.antigravity] = Snapshot(at: now.addingTimeInterval(-240), rows: [
         try UsageCore.Window(group: "Gemini Models", label: "5 hours", percent: 76,
                              reset: now.addingTimeInterval(5400)),
-        try UsageCore.Window(group: "Claude & GPT via Google", label: "5 hours", percent: 60,
+        try UsageCore.Window(group: "Claude & GPT via Google", label: "5 hours", percent: 100,
                              reset: nil, updatedAt: now.addingTimeInterval(-1500))
     ])
     model.failures[.antigravity] = "Request timed out. Try refreshing."
@@ -53,6 +53,11 @@ func renderStatePreview(at path: String) throws {
     model.canConnect = false
     try writeSchemes(model: model, path: path + "-unconnected", settings: true)
     try writeSetup(path: path + "-setup")
+    model.canConnect = true
+    model.readings[.codex] = Snapshot(at: now, rows: try (1...30).map {
+        try UsageCore.Window(group: "Group \($0)", label: "Daily", percent: 75)
+    })
+    try writeSchemes(model: model, path: path + "-overflow", settings: true)
 }
 
 @MainActor
@@ -64,7 +69,7 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color(white: 0.5, opacity: 0.4)))
             .environment(\.colorScheme, scheme)
-        // Hosted in a window that is never shown, so system controls draw as they do in the menu.
+        // Native controls need a hosting window to draw correctly.
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                               styleMask: .borderless, backing: .buffered, defer: false)
