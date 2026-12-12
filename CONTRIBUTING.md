@@ -12,12 +12,14 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
 | `make preview` | Render the menu to `.build/panel-*.png`, and its updating, expired, failed and settings states to `.build/states-*.png` |
-| `make install` | Install the app to `~/Applications` and let it connect the CLIs |
+| `make install` | Have the built app place itself in `~/Applications` and connect the CLIs |
 | `make run` | Install and open the app |
 | `make uninstall` | Disconnect the CLIs and remove the app |
 
-Quit the app before updating or uninstalling, and turn off opening at login
-before removing it. A build targets the machine's own architecture. If SwiftPM
+Quit the app before uninstalling, and turn off opening at login before removing
+it. Opening a built `AI Usage.app` from outside an Applications folder installs it:
+the app copies itself to `~/Applications`, closes any older copy and connects the
+CLIs. A build targets the machine's own architecture. If SwiftPM
 cannot apply its sandbox in an already restricted environment, use
 `make SWIFT_FLAGS=--disable-sandbox lint test preview`.
 
@@ -29,8 +31,8 @@ The package has no dependencies and three modules:
   the signals sent to the running app and the per-provider cache files.
 - `Providers` runs the CLIs, parses their responses and adds or removes the app's commands in their settings.
 - `AIUsage` is the menu, the refresh scheduler and the entry points: `--capture-claude`,
-  `--capture-agy` and `--notify-codex` for the CLIs, and `--connect` and `--disconnect`
-  for the installer.
+  `--capture-agy` and `--notify-codex` for the CLIs, and `--relocate`, `--connect` and
+  `--disconnect` for the installer.
 
 Tests use [Swift Testing](https://developer.apple.com/documentation/testing),
 so `swift test` runs them with a Swift 6 toolchain and the Command Line Tools
