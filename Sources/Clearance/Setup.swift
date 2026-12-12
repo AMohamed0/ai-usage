@@ -18,6 +18,8 @@ enum Setup {
             NSApplication.shared.activate(ignoringOtherApps: true)
             if translocatedAlert().runModal() == .alertFirstButtonReturn {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications"))
+                // The copy opened from Applications takes over. Staying open would leave two menu bar icons.
+                exit(0)
             }
             return
         }
