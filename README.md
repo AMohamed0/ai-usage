@@ -18,8 +18,6 @@ See what is left and when it resets, without leaving your work.
 &nbsp;&nbsp;
 <img src="docs/panel-dark.png" width="330" alt="The same menu in dark mode">
 
-<sub>Sample values.</sub>
-
 </div>
 
 ## What you get
