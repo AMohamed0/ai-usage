@@ -6,7 +6,7 @@
 
 Check your **Codex**, **Claude Code** and **Antigravity** limits from the macOS menu bar.
 
-[![CI](https://github.com/AMohamed0/ai-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/AMohamed0/ai-usage?display_name=tag&sort=semver&color=17334b)](https://github.com/AMohamed0/ai-usage/releases/latest) [![macOS 13+](https://img.shields.io/badge/macOS-13%2B-555?style=flat&logo=apple&logoColor=white)](#install) [![Apple silicon](https://img.shields.io/badge/Apple_silicon-native-555?style=flat&logo=apple&logoColor=white)](#install)
+[![Release](https://github.com/AMohamed0/ai-usage/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/ai-usage/releases/latest) [![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)](#install) [![Swift 6](https://img.shields.io/badge/Swift-6-orange)](CONTRIBUTING.md)
 
 [Download](https://github.com/AMohamed0/ai-usage/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
 
