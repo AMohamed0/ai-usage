@@ -93,6 +93,8 @@ final class Monitor: ObservableObject {
 
     /// Catches up on anything missed while closed, then keeps countdowns moving while open.
     private func panelOpened() {
+        // With keyboard navigation on, macOS would otherwise ring the first control on every opening.
+        NSApp.keyWindow?.makeFirstResponder(nil)
         now = Date()
         for provider in Provider.allCases { reloadCache(provider) }
         for provider in [Provider.codex, .antigravity]
@@ -231,7 +233,7 @@ struct Panel: View {
                 Text("Remaining · Resets in").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button { monitor.refresh() } label: {
-                    Image(systemName: "arrow.clockwise").frame(width: 22, height: 22, alignment: .trailing)
+                    Image(systemName: "arrow.clockwise").frame(height: 22)
                 }
                 .buttonStyle(PanelButton())
                 .disabled(monitor.busy.isSuperset(of: [.codex, .antigravity]))
@@ -241,11 +243,7 @@ struct Panel: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             Divider()
-            ViewThatFits(in: .vertical) {
-                sections
-                ScrollView { sections }
-            }
-            .frame(maxHeight: 480)
+            sections
             Divider()
             if settings {
                 VStack(alignment: .leading, spacing: 8) {
@@ -308,6 +306,11 @@ private struct PanelButton: ButtonStyle {
         configuration.label
             .foregroundStyle(Color.accentColor)
             .opacity(configuration.isPressed ? 0.55 : 1)
+            // A larger target and a keyboard focus ring that sits evenly around the label,
+            // without moving the label off the panel's margins.
+            .padding(.horizontal, 6).padding(.vertical, 3)
             .contentShape(Rectangle())
+            .contentShape(.focusEffect, RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .padding(.horizontal, -6).padding(.vertical, -3)
     }
 }
