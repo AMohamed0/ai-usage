@@ -17,16 +17,16 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | `make uninstall` | Disconnect the CLIs and remove the app |
 
 Quit the app before uninstalling, and turn off opening at login before removing
-it. Opening a built `AI Usage.app` from outside an Applications folder asks once,
-then installs it: the app copies itself to `~/Applications`, closes any older copy
-and connects the CLIs. A copy installed with `make install` does not ask. A build
-targets the machine's own architecture. If SwiftPM cannot apply its sandbox in an
+it. A downloaded app offers installation in `~/Applications` with or without
+live updates. Replacing an existing installation requires confirmation and
+preserves the saved preference. A source build targets the machine's own
+architecture. If SwiftPM cannot apply its sandbox in an
 already restricted environment, use
 `make SWIFT_FLAGS=--disable-sandbox lint test preview`.
 
 ## Layout
 
-The package has no dependencies and three modules:
+The package has no external dependencies and three app modules.
 
 - `UsageCore` holds normalized windows, expiry, merging of partial readings,
   the signals sent to the running app and the per-provider cache files.
@@ -68,3 +68,23 @@ into the app and publishes a GitHub release with the archive, named after the
 version (`AI-Usage-1.2.3.zip`), and its checksum.
 
 The branch and tag rules for this repository are kept in `.github/rulesets`.
+
+### Signing downloads
+
+Local builds and PRs use ad hoc signing. To sign public downloads, configure
+[GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications)
+for the release workflow.
+
+| Secret | Value |
+| --- | --- |
+| `DEVELOPER_ID_P12_BASE64` | Base64-encoded Developer ID Application certificate and private key exported as a password-protected P12 |
+| `DEVELOPER_ID_PASSWORD` | P12 export password |
+| `ASC_KEY_BASE64` | Base64-encoded App Store Connect team API key in P8 format |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | Team key ID and issuer ID |
+
+Set the repository variable `APPLE_NOTARIZE` to `true` to enable
+[Apple notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+Only the release signing step receives these secrets. It signs the tested app,
+submits it to Apple and staples the ticket before generating the checksum.
+When enabled, any missing secret or signing failure stops publication.
+With the variable unset, releases keep the local ad hoc signature.

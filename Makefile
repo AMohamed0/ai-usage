@@ -18,6 +18,7 @@ test: build
 lint:
 	sh -n scripts/package.sh
 	sh -n scripts/release.sh
+	sh -n scripts/notarize.sh
 	@if command -v shellcheck >/dev/null; then shellcheck scripts/*.sh; fi
 	@if command -v actionlint >/dev/null; then actionlint; fi
 	plutil -lint Resources/Info.plist
