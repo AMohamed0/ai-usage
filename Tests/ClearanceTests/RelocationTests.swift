@@ -31,4 +31,12 @@ import Testing
         #expect(try Data(contentsOf: installed.appendingPathComponent(plist)) == previous)
         #expect(try manager.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path) == ["Clearance.app"])
     }
+
+    @Test func detectsAppTranslocationPaths() {
+        let translocated = URL(fileURLWithPath: "/private/var/folders/fv/abc/T/AppTranslocation/1234/d/Clearance.app")
+        #expect(Relocation.isTranslocated(translocated))
+        #expect(!Relocation.isTranslocated(URL(fileURLWithPath: "/Applications/Clearance.app")))
+        #expect(!Relocation.isTranslocated(URL(fileURLWithPath: "/Users/example/Applications/Clearance.app")))
+        #expect(!Relocation.isTranslocated(URL(fileURLWithPath: "/Users/example/Downloads/Clearance.app")))
+    }
 }

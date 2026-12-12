@@ -4,17 +4,22 @@ import Providers
 /// Places a downloaded copy in ~/Applications so the CLIs have a stable path.
 enum Relocation {
     enum Failure: LocalizedError {
-        case occupied, newer, launch
+        case occupied, newer, launch, translocated
         var errorDescription: String? {
             switch self {
             case .occupied: return "Check the existing Clearance app in ~/Applications. It was left untouched."
             case .newer: return "A newer Clearance is already installed. Open it from ~/Applications."
             case .launch: return "Couldn’t open the new copy of Clearance in ~/Applications."
+            case .translocated: return "Move Clearance.app to Applications in Finder, then open it there to connect the CLIs."
             }
         }
     }
 
     private static let reopened = "--reopened"
+
+    static func isTranslocated(_ bundle: URL) -> Bool {
+        bundle.standardizedFileURL.path.contains("/AppTranslocation/")
+    }
 
     private static func version(of bundle: URL) throws -> [Int] {
         let plist = bundle.appendingPathComponent("Contents/Info.plist")
@@ -67,10 +72,11 @@ enum Relocation {
         return destination
     }
 
-    @MainActor static func relaunchFromApplications() throws {
+    @MainActor static func relaunchFromApplications(allowReopened: Bool = false) throws {
         let bundle = Bundle.main.bundleURL
-        guard bundle.pathExtension == "app", !CommandLine.arguments.contains(reopened),
-              !Integrations.current.canConnect else { return }
+        guard bundle.pathExtension == "app", !Integrations.current.canConnect else { return }
+        if isTranslocated(bundle) { throw Failure.translocated }
+        guard allowReopened || !CommandLine.arguments.contains(reopened) else { return }
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: "local.clearance.menubar")
         let destination = try install(bundle, home: Integrations.home) { url in
             let open = Process()

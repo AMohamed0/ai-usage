@@ -89,11 +89,15 @@ final class Monitor: ObservableObject {
     func setLiveUpdates(_ enabled: Bool) {
         guard active, !updatingSettings else { return }
         if enabled && !canConnect {
+            if Relocation.isTranslocated(Bundle.main.bundleURL) {
+                settingsError = Relocation.Failure.translocated.errorDescription
+                return
+            }
             guard Setup.confirmReplacement() else { return }
             let previous = Setup.choice
             Setup.choice = true
             do {
-                try Relocation.relaunchFromApplications()
+                try Relocation.relaunchFromApplications(allowReopened: true)
                 settingsError = "Open Clearance from Applications to connect the CLIs."
             } catch {
                 settingsError = error.localizedDescription
@@ -314,8 +318,11 @@ struct Panel: View {
                         Text(monitor.canConnect
                              ? "Connects Claude Code, Codex and Antigravity. Approve the hook when Codex asks. "
                                 + "Codex and Antigravity also refresh every 5 minutes."
-                             : "Moves Clearance to Applications and connects the CLIs. "
-                                + "Until then, Codex and Antigravity refresh every 5 minutes.")
+                             : Relocation.isTranslocated(Bundle.main.bundleURL)
+                                ? "Drag Clearance.app to Applications in Finder, then reopen it to connect the CLIs. "
+                                   + "Until then, Codex and Antigravity refresh every 5 minutes."
+                                : "Moves Clearance to Applications and connects the CLIs. "
+                                   + "Until then, Codex and Antigravity refresh every 5 minutes.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }

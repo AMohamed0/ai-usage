@@ -19,7 +19,7 @@ Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
 ## Install
 
-Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest) and open **Clearance**. If macOS blocks an unnotarized build, check **System Settings → Privacy & Security**.
+Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest), drag **Clearance** to **Applications** in Finder, and open it. If macOS blocks an unnotarized build, allow it under **System Settings → Privacy & Security**.
 
 <p align="center">
   <picture>
