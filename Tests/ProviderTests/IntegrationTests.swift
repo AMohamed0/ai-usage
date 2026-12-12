@@ -149,6 +149,7 @@ import Testing
             "Antigravity config directory absent. Skipped status line integration."
         ])
         #expect(!manager.fileExists(atPath: url(".codex").path))
+        #expect(!installed.alreadyConnected)
     }
 
     @Test func leavesOtherPeoplesSettingsAlone() throws {
@@ -207,10 +208,10 @@ import Testing
             let original = "{\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"padding\": 0,\n    \"command\": "
                 + JSONNode.encode(command) + "\n  },\n  \"model\": \"opus\"\n}"
             try write(original, to: claudePath)
-            #expect(installed.pending)
+            #expect(!installed.alreadyConnected)
             #expect(try read(claudePath) == original)
             #expect(claude(installed.connect()) == ["Updated Claude status line."])
-            #expect(!installed.pending)
+            #expect(installed.alreadyConnected)
             #expect(claude(installed.connect()).isEmpty)
 
             let wrapped = try #require((try object(claudePath)["statusLine"] as? NSDictionary)?["command"] as? String)
@@ -254,6 +255,33 @@ import Testing
                     == ["Claude status line is not a shell command this app can extend. Left it unchanged."])
             #expect(try read(claudePath) == original)
         }
+    }
+
+    @Test func migratesAndRemovesLegacyClaudeWrapper() throws {
+        let command = "while read line; do echo \"$line\"; done"
+        let legacy = Integrations.claudeWrapper(executable, legacy: true)
+        let encoded = JSONNode.encode(legacy.start + command + legacy.end)
+        let original = #"{"statusLine":{"type":"command","command":"# + encoded + "}}"
+        try write(original, to: claudePath)
+        #expect(installed.connect().changed)
+        let current = Integrations.claudeWrapper(executable)
+        let updated = try #require(try object(claudePath)["statusLine"] as? NSDictionary)
+        #expect(updated["command"] as? String == current.start + command + current.end)
+        #expect(installed.disconnect().changed)
+        #expect(try read(claudePath) == original.replacingOccurrences(of: encoded, with: JSONNode.encode(command)))
+    }
+
+    @Test func failedDisconnectStillRemovesOtherCommands() throws {
+        _ = installed.connect()
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: url(".claude").path)
+        let report = installed.disconnect()
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url(".claude").path)
+        #expect(report.failed && report.changed)
+        #expect(report.errors == ["Couldn’t write Claude settings."])
+        #expect(try read(codexPath) == "{}\n")
+        #expect(try read(agyPath) == "{}\n")
+        #expect(!installed.disconnect().failed)
+        #expect(try read(claudePath) == "{}\n")
     }
 
     @Test func refusesToConnectOutsideApplications() throws {

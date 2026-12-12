@@ -53,7 +53,7 @@ struct Entry {
                 print(try Relocation.install(Bundle.main.bundleURL, home: Integrations.home).path)
                 exit(0)
             } catch {
-                print("Couldn’t put AI Usage in ~/Applications. Another item may be in the way.")
+                print(error.localizedDescription)
                 exit(1)
             }
         }

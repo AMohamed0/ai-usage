@@ -14,11 +14,30 @@ public struct Integrations: Sendable {
         }
     }
 
-    public struct Report {
-        public var messages: [String] = []
-        public var failed = false
-        /// Whether any settings file was, or in a rehearsal would be, written.
-        public var changed = false
+    public struct Report: Sendable {
+        public private(set) var messages: [String] = []
+        public private(set) var errors: [String] = []
+        public private(set) var changed = false
+        public var failed: Bool { !errors.isEmpty }
+        public private(set) var hasConnectedCLI = false
+
+        fileprivate mutating func record(_ result: Outcome, connecting: Bool = false) {
+            switch result {
+            case .unchanged: hasConnectedCLI = connecting
+            case .updated(let message):
+                changed = true
+                hasConnectedCLI = connecting
+                messages.append(message)
+            case .skipped(let message): messages.append(message)
+            case .failed(let message):
+                errors.append(message)
+                messages.append(message)
+            }
+        }
+    }
+
+    fileprivate enum Outcome {
+        case unchanged, updated(String), skipped(String), failed(String)
     }
 
     private struct Failure: Error {
@@ -52,30 +71,33 @@ public struct Integrations: Sendable {
 
     public func connect() -> Report {
         guard let location else {
-            return Report(messages: ["Move AI Usage to an Applications folder to connect the CLIs."], failed: true)
+            var report = Report()
+            report.record(.failed("Move AI Usage to an Applications folder to connect the CLIs."))
+            return report
         }
-        return run { try [claude(location), codex(location), antigravity(location)] }
+        return run(location)
     }
 
-    public func disconnect() -> Report {
-        run { try [claude(nil), codex(nil), antigravity(nil)] }
-    }
+    public func disconnect() -> Report { run(nil) }
 
-    /// Whether connecting would still change a settings file. Nothing is written to find out.
-    public var pending: Bool {
+    /// A source install can already be connected. Missing or skipped settings alone prove nothing.
+    public var alreadyConnected: Bool {
         var rehearsal = self
         rehearsal.writes = false
-        return rehearsal.connect().changed
+        let report = rehearsal.connect()
+        return report.hasConnectedCLI && !report.changed && !report.failed
     }
 
-    private func run(_ steps: () throws -> [String?]) -> Report {
-        do {
-            let messages = try steps().compactMap { $0 }
-            return Report(messages: messages, changed: messages.contains { $0.hasPrefix("Updated ") })
-        } catch {
-            return Report(messages: [(error as? Failure)?.message ?? "Couldn’t update the CLI settings."],
-                          failed: true)
+    private func run(_ target: Location?) -> Report {
+        var report = Report()
+        for step in [claude, codex, antigravity] {
+            do {
+                report.record(try step(target), connecting: target != nil)
+            } catch {
+                report.record(.failed((error as? Failure)?.message ?? "Couldn’t update the CLI settings."))
+            }
         }
+        return report
     }
 
     // MARK: Commands
@@ -104,15 +126,17 @@ public struct Integrations: Sendable {
 
     /// What goes around a status line command that does not keep its input in `$input` itself.
     /// The command stays whole between the two parts, so removing them restores it exactly.
-    static func claudeWrapper(_ executable: String) -> (start: String, end: String) {
-        (claudePrefix + claudeHook(executable) + "printf '%s' \"$input\" | {\n", "\n}")
+    static func claudeWrapper(_ executable: String, legacy: Bool = false) -> (start: String, end: String) {
+        // A sentinel keeps command substitution from stripping trailing newlines from JSON.
+        let read = legacy ? claudePrefix : "input=$(cat; printf .); input=${input%.}; "
+        return (read + claudeHook(executable) + "printf '%s' \"$input\" | {\n", "\n}")
     }
 
     // MARK: Claude Code
 
     /// Captures the status line input. An existing command keeps its input and its output, and
     /// only that string changes in the file.
-    private func claude(_ location: Location?) throws -> String? {
+    private func claude(_ location: Location?) throws -> Outcome {
         let updated = "Updated Claude status line."
         let unrecognized = "Unrecognized Claude status line. Left it unchanged."
         let path = ".claude/settings.json"
@@ -122,38 +146,46 @@ public struct Integrations: Sendable {
 
         let file: File
         switch open(path, label: "Claude settings") {
-        case .skipped(let message): return message
+        case .skipped(let message): return .failed(message)
         case .absent:
-            guard let location else { return nil }
+            guard let location else { return .unchanged }
             guard isDirectory(".claude") else {
-                return "Claude config directory absent. Skipped status line integration."
+                return .skipped("Claude config directory absent. Skipped status line integration.")
             }
             let line = statusLine(Self.claudeCommand(location.executable))
             try create(.object([("statusLine", line)]), at: path, label: "Claude settings")
-            return updated
+            return .updated(updated)
         case .file(let opened): file = opened
         }
 
         let ending = file.text.hasSuffix("\n") ? "\n" : ""
         let own = Set(Location.allCases.map { Self.claudeCommand($0.executable) })
         guard let line = file.root["statusLine"] else {
-            guard let location else { return nil }
+            guard let location else { return .unchanged }
             let added = file.root.setting("statusLine", to: statusLine(Self.claudeCommand(location.executable)))
             try write(added.text() + ending, to: file)
-            return updated
+            return .updated(updated)
         }
         guard line.members != nil, line["type"]?.string == "command", let command = line["command"],
-              let old = command.string else { return location == nil ? nil : unrecognized }
+              let old = command.string else { return location == nil ? .unchanged : .skipped(unrecognized) }
         let hooks = Location.allCases.map { Self.claudeHook($0.executable) }
 
+        let wrappers = Location.allCases.flatMap {
+            [Self.claudeWrapper($0.executable), Self.claudeWrapper($0.executable, legacy: true)]
+        }
+        let wrapper = wrappers.first { old.hasPrefix($0.start) && old.hasSuffix($0.end) }
         var new = old
         if let location {
             let current = Self.claudeHook(location.executable)
             if own.contains(old) {
                 // A status line this app added, possibly from the other Applications folder.
                 new = Self.claudeCommand(location.executable)
+            } else if let wrapper {
+                let original = old.dropFirst(wrapper.start.count).dropLast(wrapper.end.count)
+                let replacement = Self.claudeWrapper(location.executable)
+                new = replacement.start + original + replacement.end
             } else if old.contains(current) {
-                return nil
+                return .unchanged
             } else if let moved = hooks.first(where: old.contains) {
                 new = old.replacingFirst(moved, with: current)
             } else if old.hasPrefix(Self.claudePrefix) {
@@ -162,24 +194,23 @@ public struct Integrations: Sendable {
                 let wrapper = Self.claudeWrapper(location.executable)
                 new = wrapper.start + old + wrapper.end
                 guard Self.parses(old), Self.parses(new) else {
-                    return "Claude status line is not a shell command this app can extend. Left it unchanged."
+                    return .skipped("Claude status line is not a shell command this app can extend. Left it unchanged.")
                 }
             }
-            if new == old { return nil }
+            if new == old { return .unchanged }
         } else if own.contains(old) {
             try write(file.root.setting("statusLine", to: nil).text() + ending, to: file)
-            return updated
+            return .updated(updated)
         } else {
-            let wrappers = Location.allCases.map { Self.claudeWrapper($0.executable) }
-            if let wrapper = wrappers.first(where: { old.hasPrefix($0.start) && old.hasSuffix($0.end) }) {
+            if let wrapper {
                 new = String(old.dropFirst(wrapper.start.count).dropLast(wrapper.end.count))
             } else {
                 for hook in hooks { new = new.replacingFirst(hook, with: "") }
             }
-            if new == old { return nil }
+            if new == old { return .unchanged }
         }
 
-        guard case .scalar(_, let range?) = command else { return unrecognized }
+        guard case .scalar(_, let range?) = command else { return .skipped(unrecognized) }
         var bytes = Array(file.text.utf8)
         bytes.replaceSubrange(range, with: Array(JSONNode.encode(new).utf8))
         let result = String(decoding: bytes, as: UTF8.self)
@@ -190,7 +221,7 @@ public struct Integrations: Sendable {
         expectedLine["command"] = new
         guard expected.isEqual(written) else { throw Failure(message: "Unexpected Claude settings change.") }
         try write(result, to: file)
-        return updated
+        return .updated(updated)
     }
 
     /// Whether `/bin/sh` accepts the command, without running it.
@@ -212,7 +243,7 @@ public struct Integrations: Sendable {
 
     // MARK: Codex
 
-    private func codex(_ location: Location?) throws -> String? {
+    private func codex(_ location: Location?) throws -> Outcome {
         let ours = Set(Location.allCases.map { Self.codexCommand($0.executable) })
         func entry(_ command: String) -> JSONNode {
             .object([("hooks", .array([.object([("type", .string("command")), ("command", .string(command))])]))])
@@ -223,13 +254,13 @@ public struct Integrations: Sendable {
 
         let file: File
         switch open(".codex/hooks.json", label: "Codex hooks") {
-        case .skipped(let message): return message
+        case .skipped(let message): return .failed(message)
         case .absent:
-            guard let location else { return nil }
-            guard isDirectory(".codex") else { return "Codex config directory absent. Skipped Stop hook integration." }
+            guard let location else { return .unchanged }
+            guard isDirectory(".codex") else { return .skipped("Codex config directory absent. Skipped Stop hook integration.") }
             let root = JSONNode.object([("hooks", .object([("Stop", .array([entry(Self.codexCommand(location.executable))]))]))])
             try create(root, at: ".codex/hooks.json", label: "Codex hooks")
-            return "Updated Codex Stop hook."
+            return .updated("Updated Codex Stop hook.")
         case .file(let opened): file = opened
         }
 
@@ -237,10 +268,10 @@ public struct Integrations: Sendable {
         let hooks = root["hooks"]
         if let location {
             let current = Self.codexCommand(location.executable)
-            guard hooks == nil || hooks?.members != nil else { return "Unexpected Codex hooks format. Left it unchanged." }
+            guard hooks == nil || hooks?.members != nil else { return .skipped("Unexpected Codex hooks format. Left it unchanged.") }
             let stop = hooks?["Stop"]
             guard stop == nil || stop?.items != nil else {
-                return "Unexpected Codex Stop hooks format. Left it unchanged."
+                return .skipped("Unexpected Codex Stop hooks format. Left it unchanged.")
             }
             // A hook left by a copy of the app in the other Applications folder is pointed here.
             var found = false, changed = false
@@ -257,10 +288,10 @@ public struct Integrations: Sendable {
                 entries.append(entry(current))
                 changed = true
             }
-            guard changed else { return nil }
+            guard changed else { return .unchanged }
             root = root.setting("hooks", to: (hooks ?? .object([])).setting("Stop", to: .array(entries)))
         } else {
-            guard let hooks, hooks.members != nil, let stop = hooks["Stop"]?.items else { return nil }
+            guard let hooks, hooks.members != nil, let stop = hooks["Stop"]?.items else { return .unchanged }
             var changed = false
             var kept: [JSONNode] = []
             for entry in stop {
@@ -278,17 +309,17 @@ public struct Integrations: Sendable {
                     kept.append(entry.setting("hooks", to: .array(rest)))
                 }
             }
-            guard changed else { return nil }
+            guard changed else { return .unchanged }
             let remaining = hooks.setting("Stop", to: kept.isEmpty ? nil : .array(kept))
             root = root.setting("hooks", to: remaining.members?.isEmpty == true ? nil : remaining)
         }
         try write(root.text() + "\n", to: file)
-        return "Updated Codex Stop hook."
+        return .updated("Updated Codex Stop hook.")
     }
 
     // MARK: Antigravity
 
-    private func antigravity(_ location: Location?) throws -> String? {
+    private func antigravity(_ location: Location?) throws -> Outcome {
         let ours = Set(Location.allCases.map { Self.antigravityCommand($0.executable) })
         func statusLine(_ command: String) -> JSONNode {
             .object([("type", .string("command")), ("command", .string(command)),
@@ -298,15 +329,15 @@ public struct Integrations: Sendable {
 
         let file: File
         switch open(path, label: "Antigravity settings") {
-        case .skipped(let message): return message
+        case .skipped(let message): return .failed(message)
         case .absent:
-            guard let location else { return nil }
+            guard let location else { return .unchanged }
             guard isDirectory(".gemini/antigravity-cli") else {
-                return "Antigravity config directory absent. Skipped status line integration."
+                return .skipped("Antigravity config directory absent. Skipped status line integration.")
             }
             let line = statusLine(Self.antigravityCommand(location.executable))
             try create(.object([("statusLine", line)]), at: path, label: "Antigravity settings")
-            return "Updated Antigravity status line."
+            return .updated("Updated Antigravity status line.")
         case .file(let opened): file = opened
         }
 
@@ -316,19 +347,19 @@ public struct Integrations: Sendable {
         if let location {
             let current = Self.antigravityCommand(location.executable)
             if let line, installed {
-                if line["command"]?.string == current { return nil }
+                if line["command"]?.string == current { return .unchanged }
                 root = root.setting("statusLine", to: line.setting("command", to: .string(current)))
             } else if line != nil {
-                return "Existing Antigravity status line left unchanged."
+                return .skipped("Existing Antigravity status line left unchanged.")
             } else {
                 root = root.setting("statusLine", to: statusLine(current))
             }
         } else {
-            guard installed else { return nil }
+            guard installed else { return .unchanged }
             root = root.setting("statusLine", to: nil)
         }
         try write(root.text() + "\n", to: file)
-        return "Updated Antigravity status line."
+        return .updated("Updated Antigravity status line.")
     }
 
     // MARK: Files
@@ -403,183 +434,5 @@ private extension String {
     func replacingFirst(_ target: String, with replacement: String) -> String {
         guard let range = range(of: target) else { return self }
         return replacingCharacters(in: range, with: replacement)
-    }
-}
-
-/// A JSON document that keeps the order of its keys and the exact text of every string and
-/// number, so rewriting a settings file changes only what was meant to change.
-indirect enum JSONNode {
-    /// The source text of a string, number, `true`, `false` or `null`, and where it was read from.
-    case scalar(String, at: Range<Int>?)
-    case array([JSONNode])
-    case object([(key: String, value: JSONNode)])
-
-    struct Invalid: Error {}
-
-    init(parsing text: String) throws {
-        let bytes = Array(text.utf8)
-        // Foundation decides what is valid JSON. The parser below only has to find the structure.
-        guard (try? JSONSerialization.jsonObject(with: Data(bytes))) != nil else { throw Invalid() }
-        var parser = Parser(bytes: bytes)
-        self = try parser.value()
-        parser.skipSpace()
-        guard parser.index == bytes.count else { throw Invalid() }
-    }
-
-    static func string(_ value: String) -> JSONNode { .scalar(encode(value), at: nil) }
-
-    var string: String? {
-        guard case .scalar(let raw, _) = self, raw.hasPrefix("\"") else { return nil }
-        return Self.decode(raw)
-    }
-
-    var members: [(key: String, value: JSONNode)]? {
-        if case .object(let members) = self { return members }
-        return nil
-    }
-
-    var items: [JSONNode]? {
-        if case .array(let items) = self { return items }
-        return nil
-    }
-
-    /// The value for a key, treating `null` as absent.
-    subscript(key: String) -> JSONNode? {
-        guard let value = members?.first(where: { $0.key == key })?.value else { return nil }
-        if case .scalar("null", _) = value { return nil }
-        return value
-    }
-
-    /// Replaces the value where the key already is, adds it at the end, or removes it for `nil`.
-    func setting(_ key: String, to value: JSONNode?) -> JSONNode {
-        guard var members else { return self }
-        let index = members.firstIndex { $0.key == key }
-        switch (index, value) {
-        case (let index?, let value?): members[index].value = value
-        case (let index?, nil): members.remove(at: index)
-        case (nil, let value?): members.append((key, value))
-        case (nil, nil): break
-        }
-        return .object(members)
-    }
-
-    func text(depth: Int = 0) -> String {
-        let inner = String(repeating: "  ", count: depth + 1), outer = String(repeating: "  ", count: depth)
-        switch self {
-        case .scalar(let raw, _):
-            return raw
-        case .array(let items):
-            if items.isEmpty { return "[]" }
-            return "[\n" + items.map { inner + $0.text(depth: depth + 1) }.joined(separator: ",\n") + "\n" + outer + "]"
-        case .object(let members):
-            if members.isEmpty { return "{}" }
-            return "{\n" + members.map { inner + Self.encode($0.key) + ": " + $0.value.text(depth: depth + 1) }
-                .joined(separator: ",\n") + "\n" + outer + "}"
-        }
-    }
-
-    static func encode(_ value: String) -> String {
-        var text = "\""
-        for scalar in value.unicodeScalars {
-            switch scalar {
-            case "\"": text += "\\\""
-            case "\\": text += "\\\\"
-            case "\n": text += "\\n"
-            case "\r": text += "\\r"
-            case "\t": text += "\\t"
-            case "\u{08}": text += "\\b"
-            case "\u{0C}": text += "\\f"
-            case _ where scalar.value < 0x20: text += String(format: "\\u%04x", scalar.value)
-            default: text.unicodeScalars.append(scalar)
-            }
-        }
-        return text + "\""
-    }
-
-    private static func decode(_ raw: String) -> String? {
-        (try? JSONSerialization.jsonObject(with: Data("[\(raw)]".utf8)) as? [String])?.first
-    }
-
-    private struct Parser {
-        let bytes: [UInt8]
-        var index = 0
-
-        mutating func skipSpace() {
-            while index < bytes.count, [0x20, 0x09, 0x0A, 0x0D].contains(bytes[index]) { index += 1 }
-        }
-
-        private func peek() throws -> UInt8 {
-            guard index < bytes.count else { throw Invalid() }
-            return bytes[index]
-        }
-
-        private mutating func expect(_ byte: UInt8) throws {
-            guard try peek() == byte else { throw Invalid() }
-            index += 1
-        }
-
-        mutating func value() throws -> JSONNode {
-            skipSpace()
-            switch try peek() {
-            case UInt8(ascii: "{"):
-                index += 1
-                var members: [(key: String, value: JSONNode)] = []
-                skipSpace()
-                if try peek() == UInt8(ascii: "}") {
-                    index += 1
-                    return .object(members)
-                }
-                while true {
-                    skipSpace()
-                    guard let key = JSONNode.decode(try string().raw) else { throw Invalid() }
-                    skipSpace()
-                    try expect(UInt8(ascii: ":"))
-                    members.append((key, try value()))
-                    skipSpace()
-                    if try peek() == UInt8(ascii: ",") {
-                        index += 1
-                    } else {
-                        try expect(UInt8(ascii: "}"))
-                        return .object(members)
-                    }
-                }
-            case UInt8(ascii: "["):
-                index += 1
-                var items: [JSONNode] = []
-                skipSpace()
-                if try peek() == UInt8(ascii: "]") {
-                    index += 1
-                    return .array(items)
-                }
-                while true {
-                    items.append(try value())
-                    skipSpace()
-                    if try peek() == UInt8(ascii: ",") {
-                        index += 1
-                    } else {
-                        try expect(UInt8(ascii: "]"))
-                        return .array(items)
-                    }
-                }
-            case UInt8(ascii: "\""):
-                let (raw, range) = try string()
-                return .scalar(raw, at: range)
-            default:
-                let start = index
-                while index < bytes.count, !Array(",]} \t\n\r".utf8).contains(bytes[index]) { index += 1 }
-                guard index > start else { throw Invalid() }
-                return .scalar(String(decoding: bytes[start..<index], as: UTF8.self), at: start..<index)
-            }
-        }
-
-        private mutating func string() throws -> (raw: String, range: Range<Int>) {
-            let start = index
-            try expect(UInt8(ascii: "\""))
-            while try peek() != UInt8(ascii: "\"") {
-                index += try peek() == UInt8(ascii: "\\") ? 2 : 1
-            }
-            index += 1
-            return (String(decoding: bytes[start..<index], as: UTF8.self), start..<index)
-        }
     }
 }

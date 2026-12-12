@@ -23,7 +23,9 @@ final class Monitor: ObservableObject {
     @Published var busy: Set<Provider> = []
     @Published var now = Date()
     @Published private(set) var liveUpdates: Bool
-    @Published private(set) var moveFailed = false
+    @Published private(set) var updatingSettings = false
+    @Published private(set) var settingsError: String?
+    private let cleanupKey = "pendingDisconnect"
     var canConnect: Bool
     private let integrations = Integrations.current
     private let integrationQueue = DispatchQueue(label: "local.ai-usage.menubar.integrations", qos: .utility)
@@ -42,7 +44,11 @@ final class Monitor: ObservableObject {
         self.liveUpdates = liveUpdates ?? Setup.choice ?? false
         canConnect = integrations.canConnect
         guard active else { return }
-        if self.liveUpdates { connect(true) }
+        if self.liveUpdates {
+            connect(true)
+        } else if UserDefaults.standard.bool(forKey: cleanupKey) {
+            connect(false)
+        }
         for provider in Provider.allCases { readings[provider] = cache.load(provider) }
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
@@ -81,23 +87,55 @@ final class Monitor: ObservableObject {
     }
 
     func setLiveUpdates(_ enabled: Bool) {
-        guard active else { return }
-        liveUpdates = enabled
-        Setup.choice = enabled
+        guard active, !updatingSettings else { return }
         if enabled && !canConnect {
-            // Leaves this copy and reopens from Applications, where the monitor connects on launch.
-            Relocation.relaunchFromApplications()
-            moveFailed = true
+            guard Setup.confirmReplacement() else { return }
+            let previous = Setup.choice
+            Setup.choice = true
+            do {
+                try Relocation.relaunchFromApplications()
+                settingsError = "Open AI Usage from Applications to connect the CLIs."
+            } catch {
+                settingsError = error.localizedDescription
+            }
+            Setup.choice = previous
+            return
+        }
+        // Record the opt-out before touching disk so an interruption can be retried on launch.
+        UserDefaults.standard.set(!enabled, forKey: cleanupKey)
+        Setup.choice = enabled
+        connect(enabled)
+    }
+
+    func retrySettings() {
+        if UserDefaults.standard.bool(forKey: cleanupKey) {
+            connect(false)
         } else {
-            connect(enabled)
+            setLiveUpdates(true)
         }
     }
 
-    /// Adds or removes this app's commands in the CLI settings. Changes run one at a time, in order.
     private func connect(_ enabled: Bool) {
         guard active, canConnect || !enabled else { return }
+        updatingSettings = true
+        settingsError = nil
         let integrations = integrations
-        integrationQueue.async { _ = enabled ? integrations.connect() : integrations.disconnect() }
+        integrationQueue.async { [weak self] in
+            let report = enabled ? integrations.connect() : integrations.disconnect()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.updatingSettings = false
+                if report.failed {
+                    // A failed opt-out can leave hooks running. Keep the switch on until cleanup succeeds.
+                    self.liveUpdates = !enabled || report.hasConnectedCLI
+                    let status = enabled ? "Setup incomplete." : "Some commands may still be active."
+                    self.settingsError = ([status] + report.errors).joined(separator: " ")
+                } else {
+                    self.liveUpdates = enabled
+                    UserDefaults.standard.removeObject(forKey: self.cleanupKey)
+                }
+            }
+        }
     }
 
     /// Catches up on anything missed while closed, then keeps countdowns moving while open.
@@ -260,24 +298,32 @@ struct Panel: View {
                     if let loginError { Text(loginError).foregroundStyle(.secondary) }
                     Toggle("Live updates", isOn: Binding(get: { monitor.liveUpdates && monitor.canConnect },
                                                          set: monitor.setLiveUpdates))
-                    Text(monitor.moveFailed
-                         ? "Couldn’t move AI Usage to your Applications folder. Move it there yourself, "
-                            + "then open it again."
-                         : monitor.canConnect
-                         ? "Adds a status line command to Claude Code and Antigravity and a Stop hook to Codex, "
-                            + "which asks you to approve it the next time it starts. "
-                            + "Codex and Antigravity are also read every 5 minutes."
-                         : "Moves AI Usage to your Applications folder and connects Claude Code, Codex "
-                            + "and Antigravity. "
-                            + "Until then, Codex and Antigravity are read every 5 minutes.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .disabled(monitor.updatingSettings)
+                    if let error = monitor.settingsError {
+                        Label(error, systemImage: "exclamationmark.triangle")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Retry", action: monitor.retrySettings)
+                    } else {
+                        Text(monitor.canConnect
+                             ? "Connects Claude Code, Codex and Antigravity. Approve the hook when Codex asks. "
+                                + "Codex and Antigravity also refresh every 5 minutes."
+                             : "Moves AI Usage to Applications and connects the CLIs. "
+                                + "Until then, Codex and Antigravity refresh every 5 minutes.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .font(.callout).padding(16)
                 Divider()
             }
             HStack {
                 Button { settings.toggle() } label: {
-                    Label(settings ? "Done" : "Settings", systemImage: settings ? "checkmark" : "gearshape")
+                    Label(settings ? "Done" : "Settings", systemImage: settings ? "checkmark" :
+                            monitor.settingsError == nil ? "gearshape" : "exclamationmark.triangle")
+                }
+                if monitor.updatingSettings {
+                    Text("Updating…").font(.caption).foregroundStyle(.secondary)
+                } else if monitor.settingsError != nil && !settings {
+                    Text("Check CLI settings").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")

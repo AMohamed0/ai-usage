@@ -192,6 +192,32 @@ with tempfile.TemporaryDirectory() as temp:
     assert failed.returncode != 0
     assert other.is_symlink() and not any(target.iterdir())
 
+    # Uninstall must apply the same checks as install, before executing any code.
+    (target / "Contents/MacOS").mkdir(parents=True)
+    binary = target / "Contents/MacOS/AIUsage"
+    binary.write_text('#!/bin/sh\ntouch "$HOME/ran"\n')
+    binary.chmod(0o755)
+    for linked in (True, False):
+        if not linked:
+            other.unlink()
+            target.rename(other)
+        (other / "Contents/Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleIdentifier": "local.ai-usage.menubar" if linked else "test.other"
+        }))
+        failed = subprocess.run([sys.executable, "scripts/install.py", "uninstall"], env=env, capture_output=True)
+        assert failed.returncode and other.exists() and not (home / "ran").exists()
+
+# Older builds must not silently replace a newer copy.
+with tempfile.TemporaryDirectory() as temp:
+    env = dict(os.environ, HOME=temp, AI_USAGE_NO_NOTIFY="1")
+    setup("install", env)
+    plist = Path(temp) / "Applications/AI Usage.app/Contents/Info.plist"
+    info = plistlib.loads(plist.read_bytes())
+    info["CFBundleShortVersionString"] = "9999.0.0"
+    plist.write_bytes(plistlib.dumps(info))
+    failed = subprocess.run([sys.executable, "scripts/install.py", "install"], env=env, capture_output=True)
+    assert failed.returncode and plistlib.loads(plist.read_bytes()) == info
+
 # 4. Claude Code with no status line, and with one that does not keep its input in a variable.
 with tempfile.TemporaryDirectory() as temp:
     home = Path(temp)
@@ -238,6 +264,20 @@ with tempfile.TemporaryDirectory() as temp:
         result = run(wrapped, elsewhere)
         assert (result.returncode, result.stdout) == (plain.returncode, plain.stdout)
 
+    setup("uninstall", env)
+    assert settings.read_text() == original
+
+    # A line reader sees the same bytes, including all final newlines.
+    command = 'while IFS= read -r line; do printf "%s\\n" "$line"; done'
+    original = json.dumps({"statusLine": {"type": "command", "command": command}})
+    settings.write_text(original)
+    setup("install", env)
+    wrapped = json.loads(settings.read_text())["statusLine"]["command"]
+    def output(cmd, data):
+        return subprocess.check_output(["/bin/sh", "-c", cmd], input=data, env=env)
+
+    for suffix in (b"", b"\n", b"\n\n"):
+        assert output(command, payload + suffix) == output(wrapped, payload + suffix)
     setup("uninstall", env)
     assert settings.read_text() == original
 
