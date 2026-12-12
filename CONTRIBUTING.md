@@ -44,7 +44,7 @@ version rules. Keep account data, raw CLI output and credentials out of fixtures
 
 `main` changes only through pull requests. Each one needs a
 [Conventional Commit](https://www.conventionalcommits.org/) title, because the
-title becomes the squash commit. GitHub Actions then runs three checks with
+title alone becomes the squash commit. GitHub Actions then runs three checks with
 read-only repository access and no account credentials:
 
 - **Conventional PR title** checks the title.
@@ -66,7 +66,7 @@ bots, runs that someone else started, and any pull request that changes
 `.github/workflows` are merged by the owner.
 
 After a merge, the release workflow reads the commit titles since the last
-`v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the
+`v` tag. A breaking change (`!` after the type) raises the
 major version, `feat` the minor, and `fix` or `perf` the patch. Other types
 release nothing. It then builds and tests `main` again, stamps the version
 into the app, generates a SLSA build provenance attestation and publishes a
