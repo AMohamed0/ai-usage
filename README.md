@@ -67,10 +67,11 @@ where they are. Two steps remain after installing:
 ### Prebuilt app
 
 Each [release](https://github.com/AMohamed0/ai-usage/releases) has
-`AI-Usage.zip` for Apple Silicon and its SHA-256 checksum:
+an archive for Apple Silicon named after its version, such as
+`AI-Usage-1.2.3.zip`, and its SHA-256 checksum:
 
 ```sh
-shasum -a 256 -c AI-Usage.zip.sha256
+shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
 ```
 
 The app has an ad hoc signature and is not notarized, so macOS blocks it the
