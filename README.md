@@ -82,7 +82,7 @@ shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
 Two limits:
 
 - The app is not notarized, so macOS blocks a copy downloaded in a browser. Allow it under **System Settings > Privacy & Security**.
-- It does not connect the CLIs. Codex and Antigravity are read every five minutes, and Claude Code is not read at all. Install from source for live readings.
+- The download is the app alone, with nothing connecting it to the CLIs. It still reads Codex and Antigravity every five minutes, but it gets no live updates and no Claude Code readings. Install from source for both.
 
 </details>
 
