@@ -48,6 +48,13 @@ struct Entry {
             exit(0)
         }
 
+        for (flag, connect) in [("--connect", true), ("--disconnect", false)]
+        where CommandLine.arguments.contains(flag) {
+            let report = connect ? Integrations.current.connect() : Integrations.current.disconnect()
+            report.messages.forEach { print($0) }
+            exit(report.failed ? 1 : 0)
+        }
+
         if CommandLine.arguments.contains("--check") {
             var complete = true
             for provider in Provider.allCases {
@@ -89,5 +96,14 @@ struct Entry {
         #endif
 
         UsageApp.main()
+    }
+}
+
+extension Integrations {
+    /// The shell commands written to the CLIs use `$HOME`, so the same variable decides where to look.
+    static var current: Integrations {
+        let home = ProcessInfo.processInfo.environment["HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        return Integrations(home: home, bundle: Bundle.main.bundleURL)
     }
 }

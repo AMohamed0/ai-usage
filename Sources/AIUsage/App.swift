@@ -22,6 +22,10 @@ final class Monitor: ObservableObject {
     @Published var failures: [Provider: String] = [:]
     @Published var busy: Set<Provider> = []
     @Published var now = Date()
+    @Published private(set) var liveUpdates = UserDefaults.standard.object(forKey: "liveUpdates") as? Bool ?? true
+    var canConnect: Bool
+    private let integrations = Integrations.current
+    private let integrationQueue = DispatchQueue(label: "local.ai-usage.menubar.integrations", qos: .utility)
     private let cache = Cache()
     private let active: Bool
     private var uiTimer: Timer?
@@ -34,7 +38,9 @@ final class Monitor: ObservableObject {
 
     init(active: Bool = true) {
         self.active = active
+        canConnect = integrations.canConnect
         guard active else { return }
+        if liveUpdates { connect(true) }
         for provider in Provider.allCases { readings[provider] = cache.load(provider) }
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
@@ -70,6 +76,19 @@ final class Monitor: ObservableObject {
         scheduleFallback(for: .codex)
         scheduleFallback(for: .antigravity)
         refresh()
+    }
+
+    func setLiveUpdates(_ enabled: Bool) {
+        liveUpdates = enabled
+        UserDefaults.standard.set(enabled, forKey: "liveUpdates")
+        connect(enabled)
+    }
+
+    /// Adds or removes this app's commands in the CLI settings. Changes run one at a time, in order.
+    private func connect(_ enabled: Bool) {
+        guard active, canConnect || !enabled else { return }
+        let integrations = integrations
+        integrationQueue.async { _ = enabled ? integrations.connect() : integrations.disconnect() }
     }
 
     /// Catches up on anything missed while closed, then keeps countdowns moving while open.
@@ -201,7 +220,7 @@ final class Monitor: ObservableObject {
 
 struct Panel: View {
     @ObservedObject var monitor: Monitor
-    @State private var settings = false
+    @State var settings = false
     @State private var login = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -232,7 +251,15 @@ struct Panel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Open at login", isOn: Binding(get: { login }, set: setLogin))
                     if let loginError { Text(loginError).foregroundStyle(.secondary) }
-                    Text("Updates automatically during CLI use, with a 5-minute fallback for Codex and Antigravity.")
+                    Toggle("Live updates", isOn: Binding(get: { monitor.liveUpdates && monitor.canConnect },
+                                                         set: monitor.setLiveUpdates))
+                        .disabled(!monitor.canConnect)
+                    Text(monitor.canConnect
+                         ? "Adds a status line command to Claude Code and Antigravity and a Stop hook to Codex. "
+                            + "Approve the hook once with /hooks in Codex. "
+                            + "Codex and Antigravity are also read every 5 minutes."
+                         : "Move AI Usage to your Applications folder and open it again to turn on live updates. "
+                            + "Until then, Codex and Antigravity are read every 5 minutes.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.callout).padding(16)

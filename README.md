@@ -38,23 +38,16 @@ See what is left and when it resets, without leaving your work.
 
 ## Install
 
-You need macOS 13 or later, Swift 6 with the Command Line Tools, Python 3.9 or later, and at least one of the `codex`, `claude` and `agy` CLIs signed in with a subscription.
+You need macOS 13 or later on Apple Silicon, and at least one of the `codex`, `claude` and `agy` CLIs signed in with a subscription.
 
-```sh
-git clone https://github.com/AMohamed0/ai-usage.git
-cd ai-usage
-make run
-```
+1. Download the latest [release](https://github.com/AMohamed0/ai-usage/releases/latest), unzip it and move **AI Usage** to your Applications folder.
+2. Open it. The app is not notarized, so macOS blocks the first launch: allow it under **System Settings > Privacy & Security**.
+3. Run `/hooks` in Codex and approve the new hook.
 
-This builds the app, installs it to `~/Applications`, opens it and connects the CLIs. Then:
-
-1. Run `/hooks` in Codex and approve the new hook.
-2. Restart any open Claude Code session.
-
-To remove the app and everything the installer changed, run `make uninstall`.
+On launch the app connects the CLIs for live readings. **Settings > Live updates** turns that off and removes everything it added.
 
 <details>
-<summary><b>What the installer changes</b></summary>
+<summary><b>What the app changes</b></summary>
 <br>
 
 One addition to each file. Nothing needs administrator rights.
@@ -65,24 +58,37 @@ One addition to each file. Nothing needs administrator rights.
 | `~/.codex/hooks.json` | Adds a Stop hook. Existing hooks are kept. |
 | `~/.gemini/antigravity-cli/settings.json` | Adds a `statusLine` with `stack_with_default`, which keeps the built-in display. An existing custom status line is left alone. |
 
-Symlinked files are followed, so settings kept in a dotfiles repository stay where they are. The app looks for `codex` and `agy` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and `agy` must be 1.5.22 or newer.
+- Key order, numbers and text elsewhere in each file stay as they were, and symlinked files are followed, so settings kept in a dotfiles repository stay where they are.
+- The commands point at the app in `/Applications` or `~/Applications`. Run from anywhere else, the app reads Codex and Antigravity every five minutes and changes nothing.
+- The app looks for `codex` and `agy` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and `agy` must be 1.5.22 or newer.
 
 </details>
 
 <details>
-<summary><b>Use the prebuilt app</b></summary>
+<summary><b>Build from source</b></summary>
 <br>
 
-Each [release](https://github.com/AMohamed0/ai-usage/releases) has an archive for Apple Silicon named after its version, with a SHA-256 checksum:
+With Swift 6, the Command Line Tools and Python 3.9 or later:
+
+```sh
+git clone https://github.com/AMohamed0/ai-usage.git
+cd ai-usage
+make run
+```
+
+This builds the app, installs it to `~/Applications` and opens it. A local build is not blocked by macOS. `make uninstall` removes the app and its additions to the CLI settings.
+
+</details>
+
+<details>
+<summary><b>Verify a download</b></summary>
+<br>
+
+Each release has an archive named after its version and a SHA-256 checksum:
 
 ```sh
 shasum -a 256 -c AI-Usage-1.2.3.zip.sha256
 ```
-
-Two limits:
-
-- The app is not notarized, so macOS blocks a copy downloaded in a browser. Allow it under **System Settings > Privacy & Security**.
-- The download is the app alone, with nothing connecting it to the CLIs. It still reads Codex and Antigravity every five minutes, but it gets no live updates and no Claude Code readings. Install from source for both.
 
 </details>
 

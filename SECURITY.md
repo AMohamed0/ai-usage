@@ -10,7 +10,7 @@ Only the latest release receives fixes.
 
 ## What is in scope
 
-- The installer's changes to Claude Code, Codex and Antigravity settings.
+- The app's changes to Claude Code, Codex and Antigravity settings.
 - The entry points those CLIs call (`--capture-claude`, `--capture-agy` and
   `--notify-codex`) and the cached readings they write.
 - The pull request and release workflows.
