@@ -11,14 +11,16 @@ build:
 	sh scripts/package.sh
 
 test: build
-	swift run $(SWIFT_FLAGS) Checks
+	swift test $(SWIFT_FLAGS)
 	python3 Tests/install.py
+	python3 Tests/version.py
 
 lint:
 	sh -n scripts/package.sh
 	@if command -v shellcheck >/dev/null; then shellcheck scripts/package.sh; fi
+	@if command -v actionlint >/dev/null; then actionlint; fi
 	plutil -lint Resources/Info.plist
-	python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in map(pathlib.Path, ["scripts/install.py", "Tests/install.py"])]'
+	python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in map(pathlib.Path, ["scripts/install.py", "scripts/version.py", "Tests/install.py", "Tests/version.py"])]'
 	swift build $(SWIFT_FLAGS) -Xswiftc -warnings-as-errors
 	git diff --check
 	git diff --cached --check
@@ -26,6 +28,7 @@ lint:
 preview:
 	swift build $(SWIFT_FLAGS) --product AIUsage
 	.build/debug/AIUsage --preview .build/panel
+	.build/debug/AIUsage --preview-states .build/states
 
 install: build
 	python3 scripts/install.py install

@@ -9,19 +9,49 @@ func renderPreview(at path: String) throws {
     _ = NSApplication.shared
     let model = Monitor(active: false)
     let base = URL(fileURLWithPath: "Tests/Fixtures")
-    for (provider, name) in [(Provider.codex, "codex"), (.claude, "claude"), (.antigravity, "agy")] {
+    for (provider, name) in [(Provider.codex, "codex"), (.claude, "claude"), (.antigravity, "agy-statusline")] {
         let data = try Data(contentsOf: base.appendingPathComponent(name + ".json"))
         let rows: [UsageCore.Window]
         switch provider {
         case .codex: rows = try Quotas.codex(data)
         case .claude: rows = try Quotas.claude(data)
-        case .antigravity: rows = try Quotas.google(data, at: model.now)
+        case .antigravity: rows = try Quotas.googleStatusLine(data, at: model.now).rows
         }
         model.readings[provider] = Snapshot(at: model.now, rows: try rows.enumerated().map { index, row in
-            try UsageCore.Window(group: row.group, label: row.label, percent: row.percent, count: row.count,
-                                 reset: model.now.addingTimeInterval(index == 1 ? 300000 : 7280))
+            let reset = row.reset == nil ? nil : model.now.addingTimeInterval(index % 2 == 1 ? 300000 : 7280)
+            return try UsageCore.Window(group: row.group, label: row.label, percent: row.percent,
+                                        count: row.count, reset: reset)
         })
     }
+    try writeSchemes(model: model, path: path)
+}
+
+@MainActor
+func renderStatePreview(at path: String) throws {
+    _ = NSApplication.shared
+    let model = Monitor(active: false)
+    let now = model.now
+    model.busy = [.codex]
+    model.readings[.codex] = Snapshot(at: now.addingTimeInterval(-180), rows: [
+        try UsageCore.Window(label: "5 hours", percent: 0, reset: now.addingTimeInterval(4200)),
+        try UsageCore.Window(label: "Weekly", percent: 18, reset: nil)
+    ])
+    model.readings[.claude] = Snapshot(at: now.addingTimeInterval(-900), rows: [
+        try UsageCore.Window(label: "5 hours", percent: 50, reset: now.addingTimeInterval(-60)),
+        try UsageCore.Window(label: "Weekly", percent: 42, reset: now.addingTimeInterval(250000))
+    ])
+    model.readings[.antigravity] = Snapshot(at: now.addingTimeInterval(-240), rows: [
+        try UsageCore.Window(group: "Gemini Models", label: "5 hours", percent: 76,
+                             reset: now.addingTimeInterval(5400)),
+        try UsageCore.Window(group: "Claude & GPT via Google", label: "5 hours", percent: 60,
+                             reset: nil, updatedAt: now.addingTimeInterval(-1500))
+    ])
+    model.failures[.antigravity] = "Request timed out. Try refreshing."
+    try writeSchemes(model: model, path: path)
+}
+
+@MainActor
+private func writeSchemes(model: Monitor, path: String) throws {
     for scheme in [ColorScheme.dark, .light] {
         let view = Panel(monitor: model).background(scheme == .light ? Color.white : Color(white: 0.15))
             .environment(\.colorScheme, scheme)

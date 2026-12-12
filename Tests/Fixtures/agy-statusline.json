@@ -1,0 +1,9 @@
+{
+  "quota": {
+    "gemini-weekly": {"remaining_fraction": 0.828, "reset_time": "2030-01-01T00:00:00Z"},
+    "gemini-5h": {"remaining_fraction": 0},
+    "3p-weekly": {"remaining_amount": 12, "reset_in_seconds": 900},
+    "3p-5h": {"remaining_fraction": 0.45, "reset_time": "2030-01-01T00:00:00.000Z"}
+  },
+  "session": {"id": "synthetic-do-not-store"}
+}
