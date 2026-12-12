@@ -113,6 +113,7 @@ To verify a release, download the ZIP and its matching checksum into the same fo
 
 ```sh
 shasum -a 256 -c Clearance-1.0.0.zip.sha256
+gh attestation verify Clearance-1.0.0.zip --owner AMohamed0
 ```
 
 </details>

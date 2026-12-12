@@ -63,6 +63,7 @@ jobs:
           actionlint -version
           actionlint
           shellcheck scripts/*.sh
+          python3 -I Tests/security.py --self-test
 
   check:
     name: Lint, test and package

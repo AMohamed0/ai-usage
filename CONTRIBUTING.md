@@ -8,7 +8,7 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 
 | Command | Result |
 | --- | --- |
-| `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
+| `make lint` | Compile with warnings as errors and check scripts, workflows, security invariants (`Tests/security.py`), the plist and Git whitespace |
 | `make build` | Create and verify a signed app and package it as `dist/Clearance.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
 | `make preview` | Render and check the menu in `.build/panel-*.png`, and its updating, expired, failed and settings states and the first-launch question to `.build/states-*.png` |
@@ -48,7 +48,7 @@ title becomes the squash commit. GitHub Actions then runs three checks with
 read-only repository access and no account credentials:
 
 - **Conventional PR title** checks the title.
-- **Lint workflows and scripts** runs actionlint and ShellCheck.
+- **Lint workflows and scripts** runs actionlint, ShellCheck and `Tests/security.py --self-test`.
 - **Lint, test and package** treats Swift warnings as errors on Apple Silicon.
   It runs the Swift tests in debug and release, exercises the packaged app in
   temporary homes and verifies both bundle versions, the signature and checksum.
@@ -69,8 +69,17 @@ After a merge, the release workflow reads the commit titles since the last
 `v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the
 major version, `feat` the minor, and `fix` or `perf` the patch. Other types
 release nothing. It then builds and tests `main` again, stamps the version
-into the app and publishes a GitHub release with the archive, named after the
-version (`Clearance-1.0.0.zip`), and its checksum.
+into the app, generates a SLSA build provenance attestation and publishes a
+GitHub release with the archive, named after the version
+(`Clearance-1.0.0.zip`), and its checksum.
+
+## Security and AI-assisted contributions
+
+Read [AGENTS.md](AGENTS.md) and [SECURITY.md](SECURITY.md) before opening a
+pull request. All contributors and coding agents must keep `Sources/` free of
+network calls, keep fixtures synthetic, pin any GitHub Action to a full
+40-character commit SHA and verify diffs with `make lint test preview`.
+Disclose AI-assisted changes in the pull request checklist.
 
 The branch and tag rules for this repository are kept in `.github/rulesets`.
 
