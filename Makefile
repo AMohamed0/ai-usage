@@ -11,7 +11,7 @@ build:
 	sh scripts/package.sh
 
 test: build
-	swift run $(SWIFT_FLAGS) Checks
+	swift test $(SWIFT_FLAGS)
 	python3 Tests/install.py
 	python3 Tests/version.py
 

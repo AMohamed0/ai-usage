@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -8,7 +8,8 @@ let package = Package(
         .target(name: "UsageCore"),
         .target(name: "Providers", dependencies: ["UsageCore"]),
         .executableTarget(name: "AIUsage", dependencies: ["Providers", "UsageCore"]),
-        .executableTarget(name: "Checks", dependencies: ["Providers", "UsageCore"],
-                          path: "Tests", exclude: ["Fixtures", "install.py", "version.py"])
-    ]
+        .testTarget(name: "UsageCoreTests", dependencies: ["UsageCore"]),
+        .testTarget(name: "ProviderTests", dependencies: ["Providers", "UsageCore"])
+    ],
+    swiftLanguageModes: [.v5]
 )

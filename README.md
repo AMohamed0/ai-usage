@@ -34,7 +34,7 @@ which is off by default.
   subscription. No API keys are used. The app looks for `codex` and `agy` in
   `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`. `agy` must be
   1.5.22 or newer.
-- To build: Swift 5.9 or newer with the macOS Command Line Tools, Make and
+- To build: Swift 6 or newer with the macOS Command Line Tools, Make and
   Python 3.9 or newer.
 
 ## Install
@@ -134,52 +134,8 @@ for example after switching accounts.
 
 ## Development
 
-| Command | Result |
-| --- | --- |
-| `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
-| `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
-| `make test` | Build, run the Swift checks and exercise the installer in a temporary home |
-| `make preview` | Render sample readings to `.build/panel-*.png` and updating, expired and failed states to `.build/states-*.png` |
-| `make install` | Install the app and connect the CLIs |
-| `make run` | Install and open the app |
-| `make uninstall` | Remove the app and the installer's changes |
-
-Quit the app before updating or uninstalling, and turn off opening at login
-before removing it. A build targets the machine's own architecture. If SwiftPM
-cannot apply its sandbox in an already restricted environment, use
-`make SWIFT_FLAGS=--disable-sandbox lint test preview`.
-
-The package has no dependencies and three modules:
-
-- `UsageCore` holds normalized windows, expiry, merging of partial readings,
-  the signals sent to the running app and the per-provider cache files.
-- `Providers` runs the CLIs and parses their responses.
-- `AIUsage` is the menu, the refresh scheduler and the entry points the CLIs
-  call: `--capture-claude`, `--capture-agy` and `--notify-codex`.
-
-The Swift checks are a standalone executable, so they run with the Command
-Line Tools alone, without XCTest. Fixtures are synthetic.
-
-## Contributing and releases
-
-`main` changes only through pull requests. Each one needs a
-[Conventional Commit](https://www.conventionalcommits.org/) title, because the
-title becomes the squash commit. GitHub Actions runs `make lint` and `make test`
-on an Apple Silicon runner with the runner's own Swift toolchain, read-only
-repository access and no account credentials.
-
-A pull request from a branch of this repository merges itself once it passes,
-with no reviewer. A draft waits. Pull requests from forks, and any that change
-`.github/workflows`, are merged by the owner.
-
-After a merge, the release workflow reads the commit titles since the last
-`v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the
-major version, `feat` the minor, and `fix` or `perf` the patch. Other types
-release nothing. It then builds and tests `main` again, stamps the version
-into the app and publishes a GitHub release with `AI-Usage.zip` and its
-checksum.
-
-The branch and tag rules for this repository are kept in `.github/rulesets`.
+`make lint test preview` runs every check. [CONTRIBUTING.md](CONTRIBUTING.md)
+covers the commands, the code layout, pull requests and how releases are cut.
 
 ## Security
 
