@@ -6,7 +6,7 @@
 
 Check your **Codex**, **Claude Code** and **Antigravity** limits from the macOS menu bar.
 
-[Download](https://github.com/AMohamed0/ai-usage/releases/latest) &nbsp; · &nbsp; [Install](#install) &nbsp; · &nbsp; [Menu guide](#reading-the-menu) &nbsp; · &nbsp; [Build](CONTRIBUTING.md)
+[Download](https://github.com/AMohamed0/ai-usage/releases/latest)　·　[Install](#install)　·　[Menu guide](#reading-the-menu)　·　[Build](CONTRIBUTING.md)
 
 <img src="docs/panel-light.png" width="316" alt="Light menu with remaining allowances and reset countdowns">
 <img src="docs/panel-dark.png" width="316" alt="Dark menu with separate model groups and usage windows">
