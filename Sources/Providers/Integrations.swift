@@ -17,6 +17,8 @@ public struct Integrations: Sendable {
     public struct Report {
         public var messages: [String] = []
         public var failed = false
+        /// Whether any settings file was, or in a rehearsal would be, written.
+        public var changed = false
     }
 
     private struct Failure: Error {
@@ -36,6 +38,7 @@ public struct Integrations: Sendable {
 
     private let home: URL
     private let location: Location?
+    private var writes = true
 
     public init(home: URL, bundle: URL) {
         self.home = home
@@ -58,9 +61,17 @@ public struct Integrations: Sendable {
         run { try [claude(nil), codex(nil), antigravity(nil)] }
     }
 
+    /// Whether connecting would still change a settings file. Nothing is written to find out.
+    public var pending: Bool {
+        var rehearsal = self
+        rehearsal.writes = false
+        return rehearsal.connect().changed
+    }
+
     private func run(_ steps: () throws -> [String?]) -> Report {
         do {
-            return Report(messages: try steps().compactMap { $0 })
+            let messages = try steps().compactMap { $0 }
+            return Report(messages: messages, changed: messages.contains { $0.hasPrefix("Updated ") })
         } catch {
             return Report(messages: [(error as? Failure)?.message ?? "Couldn’t update the CLI settings."],
                           failed: true)
@@ -83,42 +94,92 @@ public struct Integrations: Sendable {
         "if [ -x \"\(executable)\" ]; then \"\(executable)\" --capture-agy >/dev/null 2>&1 || true; fi"
     }
 
+    /// A status line of its own, for people who have none. It prints nothing, so none is shown.
+    static func claudeCommand(_ executable: String) -> String {
+        "if [ -x \"\(executable)\" ]; then \"\(executable)\" --capture-claude >/dev/null 2>&1 || true; "
+            + "else cat >/dev/null; fi"
+    }
+
     private static let claudePrefix = "input=$(cat); "
+
+    /// What goes around a status line command that does not keep its input in `$input` itself.
+    /// The command stays whole between the two parts, so removing them restores it exactly.
+    static func claudeWrapper(_ executable: String) -> (start: String, end: String) {
+        (claudePrefix + claudeHook(executable) + "printf '%s' \"$input\" | {\n", "\n}")
+    }
 
     // MARK: Claude Code
 
-    /// Adds the capture to an existing status line command. Only that string changes in the file.
+    /// Captures the status line input. An existing command keeps its input and its output, and
+    /// only that string changes in the file.
     private func claude(_ location: Location?) throws -> String? {
+        let updated = "Updated Claude status line."
+        let unrecognized = "Unrecognized Claude status line. Left it unchanged."
+        let path = ".claude/settings.json"
+        func statusLine(_ command: String) -> JSONNode {
+            .object([("type", .string("command")), ("command", .string(command))])
+        }
+
         let file: File
-        switch open(".claude/settings.json", label: "Claude settings") {
+        switch open(path, label: "Claude settings") {
         case .skipped(let message): return message
-        case .absent: return location == nil ? nil : "Claude settings absent. Skipped status line integration."
+        case .absent:
+            guard let location else { return nil }
+            guard isDirectory(".claude") else {
+                return "Claude config directory absent. Skipped status line integration."
+            }
+            let line = statusLine(Self.claudeCommand(location.executable))
+            try create(.object([("statusLine", line)]), at: path, label: "Claude settings")
+            return updated
         case .file(let opened): file = opened
         }
-        let unrecognized = "Unrecognized Claude status line. Left it unchanged."
-        let line = file.root["statusLine"]
-        guard line == nil || line?.members != nil else { return unrecognized }
-        let command = line?["command"]
-        guard command == nil || command?.string != nil else { return unrecognized }
-        let old = command?.string ?? ""
+
+        let ending = file.text.hasSuffix("\n") ? "\n" : ""
+        let own = Set(Location.allCases.map { Self.claudeCommand($0.executable) })
+        guard let line = file.root["statusLine"] else {
+            guard let location else { return nil }
+            let added = file.root.setting("statusLine", to: statusLine(Self.claudeCommand(location.executable)))
+            try write(added.text() + ending, to: file)
+            return updated
+        }
+        guard line.members != nil, line["type"]?.string == "command", let command = line["command"],
+              let old = command.string else { return location == nil ? nil : unrecognized }
         let hooks = Location.allCases.map { Self.claudeHook($0.executable) }
 
         var new = old
         if let location {
             let current = Self.claudeHook(location.executable)
-            if old.contains(current) { return nil }
-            if let moved = hooks.first(where: old.contains) {
+            if own.contains(old) {
+                // A status line this app added, possibly from the other Applications folder.
+                new = Self.claudeCommand(location.executable)
+            } else if old.contains(current) {
+                return nil
+            } else if let moved = hooks.first(where: old.contains) {
                 new = old.replacingFirst(moved, with: current)
-            } else {
-                guard line?["type"]?.string == "command", old.hasPrefix(Self.claudePrefix) else { return unrecognized }
+            } else if old.hasPrefix(Self.claudePrefix) {
                 new = Self.claudePrefix + current + old.dropFirst(Self.claudePrefix.count)
+            } else {
+                let wrapper = Self.claudeWrapper(location.executable)
+                new = wrapper.start + old + wrapper.end
+                guard Self.parses(old), Self.parses(new) else {
+                    return "Claude status line is not a shell command this app can extend. Left it unchanged."
+                }
             }
+            if new == old { return nil }
+        } else if own.contains(old) {
+            try write(file.root.setting("statusLine", to: nil).text() + ending, to: file)
+            return updated
         } else {
-            for hook in hooks { new = new.replacingFirst(hook, with: "") }
+            let wrappers = Location.allCases.map { Self.claudeWrapper($0.executable) }
+            if let wrapper = wrappers.first(where: { old.hasPrefix($0.start) && old.hasSuffix($0.end) }) {
+                new = String(old.dropFirst(wrapper.start.count).dropLast(wrapper.end.count))
+            } else {
+                for hook in hooks { new = new.replacingFirst(hook, with: "") }
+            }
             if new == old { return nil }
         }
 
-        guard case .scalar(_, let range?)? = command else { return unrecognized }
+        guard case .scalar(_, let range?) = command else { return unrecognized }
         var bytes = Array(file.text.utf8)
         bytes.replaceSubrange(range, with: Array(JSONNode.encode(new).utf8))
         let result = String(decoding: bytes, as: UTF8.self)
@@ -129,7 +190,20 @@ public struct Integrations: Sendable {
         expectedLine["command"] = new
         guard expected.isEqual(written) else { throw Failure(message: "Unexpected Claude settings change.") }
         try write(result, to: file)
-        return "Updated Claude status line."
+        return updated
+    }
+
+    /// Whether `/bin/sh` accepts the command, without running it.
+    private static func parses(_ command: String) -> Bool {
+        let shell = Process()
+        shell.executableURL = URL(fileURLWithPath: "/bin/sh")
+        shell.arguments = ["-n", "-c", command]
+        shell.standardInput = FileHandle.nullDevice
+        shell.standardOutput = FileHandle.nullDevice
+        shell.standardError = FileHandle.nullDevice
+        guard (try? shell.run()) != nil else { return false }
+        shell.waitUntilExit()
+        return shell.terminationStatus == 0
     }
 
     private static func object(_ text: String) -> NSMutableDictionary? {
@@ -283,6 +357,7 @@ public struct Integrations: Sendable {
 
     /// Replaces the file in one step, with its permissions, unless something else changed it meanwhile.
     private func write(_ text: String, to file: File) throws {
+        guard writes else { return }
         let manager = FileManager.default
         let mode = (try? manager.attributesOfItem(atPath: file.url.path)[.posixPermissions]) ?? 0o600
         let temporary = try stage(text, beside: file.url, mode: mode, label: file.label)
@@ -296,6 +371,7 @@ public struct Integrations: Sendable {
     }
 
     private func create(_ root: JSONNode, at path: String, label: String) throws {
+        guard writes else { return }
         let url = home.appendingPathComponent(path)
         let manager = FileManager.default
         let temporary = try stage(root.text() + "\n", beside: url, mode: 0o600, label: label)

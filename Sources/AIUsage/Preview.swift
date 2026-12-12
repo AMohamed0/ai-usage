@@ -7,7 +7,7 @@ import Providers
 @MainActor
 func renderPreview(at path: String) throws {
     _ = NSApplication.shared
-    let model = Monitor(active: false)
+    let model = Monitor(active: false, liveUpdates: true)
     let base = URL(fileURLWithPath: "Tests/Fixtures")
     for (provider, name) in [(Provider.codex, "codex"), (.claude, "claude"), (.antigravity, "agy-statusline")] {
         let data = try Data(contentsOf: base.appendingPathComponent(name + ".json"))
@@ -29,7 +29,7 @@ func renderPreview(at path: String) throws {
 @MainActor
 func renderStatePreview(at path: String) throws {
     _ = NSApplication.shared
-    let model = Monitor(active: false)
+    let model = Monitor(active: false, liveUpdates: true)
     let now = model.now
     model.busy = [.codex]
     model.readings[.codex] = Snapshot(at: now.addingTimeInterval(-180), rows: [
@@ -52,6 +52,7 @@ func renderStatePreview(at path: String) throws {
     try writeSchemes(model: model, path: path + "-settings", settings: true)
     model.canConnect = false
     try writeSchemes(model: model, path: path + "-unconnected", settings: true)
+    try writeSetup(path: path + "-setup")
 }
 
 @MainActor
@@ -72,6 +73,22 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
         window.contentView = host
         host.layoutSubtreeIfNeeded()
         try write(host, to: path + (scheme == .light ? "-light.png" : "-dark.png"))
+    }
+}
+
+/// The first-launch question as the system lays it out, without showing it on screen.
+@MainActor
+private func writeSetup(path: String) throws {
+    for (appearance, name) in [(NSAppearance.Name.darkAqua, "-dark.png"), (.aqua, "-light.png")] {
+        let alert = Setup.alert(moving: true)
+        // The bundle supplies the icon in the app. A bare executable has none.
+        alert.icon = NSImage(contentsOfFile: "docs/icon.png")
+        alert.window.appearance = NSAppearance(named: appearance)
+        alert.layout()
+        guard let view = alert.window.contentView?.superview ?? alert.window.contentView else {
+            throw ReadError.unavailable
+        }
+        try write(view, to: path + name)
     }
 }
 

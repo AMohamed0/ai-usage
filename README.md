@@ -42,9 +42,9 @@ You need macOS 13 or later on Apple Silicon, and at least one of the `codex`, `c
 
 1. Download the latest [release](https://github.com/AMohamed0/ai-usage/releases/latest) and unzip it.
 2. Open **AI Usage**. The app is not notarized, so macOS blocks the first launch: allow it under **System Settings > Privacy & Security**.
-3. Run `/hooks` in Codex and approve the new hook. Codex asks this of every hook.
+3. Choose **Turn On** when it asks about live updates.
 
-The app moves itself to `~/Applications` and connects the CLIs for live readings. **Settings > Live updates** turns that off and removes everything it added.
+The app then moves itself to `~/Applications` and connects the CLIs. Codex asks you to approve its new hook the next time it starts. **Settings > Live updates** turns it all off and removes everything the app added.
 
 <details>
 <summary><b>What the app changes</b></summary>
@@ -54,12 +54,14 @@ One addition to each file. Nothing needs administrator rights.
 
 | File | Change |
 | --- | --- |
-| `~/.claude/settings.json` | Adds one guarded command to a status line command that starts with `input=$(cat); `. The display is unchanged, and any other status line is left alone. |
+| `~/.claude/settings.json` | Extends your status line command so the app sees the same input. Its display is unchanged. With no status line, adds one that shows nothing. |
 | `~/.codex/hooks.json` | Adds a Stop hook. Existing hooks are kept. |
 | `~/.gemini/antigravity-cli/settings.json` | Adds a `statusLine` with `stack_with_default`, which keeps the built-in display. An existing custom status line is left alone. |
 
 - Key order, numbers and text elsewhere in each file stay as they were, and symlinked files are followed, so settings kept in a dotfiles repository stay where they are.
+- Nothing changes until you choose **Turn On**. With **Not Now**, the app stays where it is and reads Codex and Antigravity every five minutes.
 - The commands point at the app in `~/Applications`, or in `/Applications` if you put it there yourself. A copy opened from anywhere else moves to `~/Applications` first, replaces an older copy and closes it.
+- Each command checks that the app is still there, so the CLIs keep working if you delete it.
 - The app looks for `codex` and `agy` in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and `agy` must be 1.5.22 or newer.
 
 </details>

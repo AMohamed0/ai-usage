@@ -105,7 +105,7 @@ struct Entry {
         }
         #endif
 
-        Relocation.relaunchFromApplications()
+        Setup.run()
         UsageApp.main()
     }
 }

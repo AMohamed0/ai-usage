@@ -22,7 +22,8 @@ final class Monitor: ObservableObject {
     @Published var failures: [Provider: String] = [:]
     @Published var busy: Set<Provider> = []
     @Published var now = Date()
-    @Published private(set) var liveUpdates = UserDefaults.standard.object(forKey: "liveUpdates") as? Bool ?? true
+    @Published private(set) var liveUpdates: Bool
+    @Published private(set) var moveFailed = false
     var canConnect: Bool
     private let integrations = Integrations.current
     private let integrationQueue = DispatchQueue(label: "local.ai-usage.menubar.integrations", qos: .utility)
@@ -36,11 +37,12 @@ final class Monitor: ObservableObject {
     private var pendingCodexRefresh = false
     private let fallbackInterval: TimeInterval = 300
 
-    init(active: Bool = true) {
+    init(active: Bool = true, liveUpdates: Bool? = nil) {
         self.active = active
+        self.liveUpdates = liveUpdates ?? Setup.choice ?? false
         canConnect = integrations.canConnect
         guard active else { return }
-        if liveUpdates { connect(true) }
+        if self.liveUpdates { connect(true) }
         for provider in Provider.allCases { readings[provider] = cache.load(provider) }
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
@@ -79,9 +81,16 @@ final class Monitor: ObservableObject {
     }
 
     func setLiveUpdates(_ enabled: Bool) {
+        guard active else { return }
         liveUpdates = enabled
-        UserDefaults.standard.set(enabled, forKey: "liveUpdates")
-        connect(enabled)
+        Setup.choice = enabled
+        if enabled && !canConnect {
+            // Leaves this copy and reopens from Applications, where the monitor connects on launch.
+            Relocation.relaunchFromApplications()
+            moveFailed = true
+        } else {
+            connect(enabled)
+        }
     }
 
     /// Adds or removes this app's commands in the CLI settings. Changes run one at a time, in order.
@@ -251,12 +260,15 @@ struct Panel: View {
                     if let loginError { Text(loginError).foregroundStyle(.secondary) }
                     Toggle("Live updates", isOn: Binding(get: { monitor.liveUpdates && monitor.canConnect },
                                                          set: monitor.setLiveUpdates))
-                        .disabled(!monitor.canConnect)
-                    Text(monitor.canConnect
-                         ? "Adds a status line command to Claude Code and Antigravity and a Stop hook to Codex. "
-                            + "Approve the hook once with /hooks in Codex. "
+                    Text(monitor.moveFailed
+                         ? "Couldn’t move AI Usage to your Applications folder. Move it there yourself, "
+                            + "then open it again."
+                         : monitor.canConnect
+                         ? "Adds a status line command to Claude Code and Antigravity and a Stop hook to Codex, "
+                            + "which asks you to approve it the next time it starts. "
                             + "Codex and Antigravity are also read every 5 minutes."
-                         : "Move AI Usage to your Applications folder and open it again to turn on live updates. "
+                         : "Moves AI Usage to your Applications folder and connects Claude Code, Codex "
+                            + "and Antigravity. "
                             + "Until then, Codex and Antigravity are read every 5 minutes.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }

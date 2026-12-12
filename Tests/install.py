@@ -185,4 +185,53 @@ with tempfile.TemporaryDirectory() as temp:
     assert failed.returncode != 0
     assert other.is_symlink() and not any(target.iterdir())
 
+# 4. Claude Code with no status line, and with one that does not keep its input in a variable.
+with tempfile.TemporaryDirectory() as temp:
+    home = Path(temp)
+    settings = home / ".claude/settings.json"
+    settings.parent.mkdir()
+    cache = home / "cache"
+    env = dict(os.environ, HOME=temp, AI_USAGE_CACHE=str(cache), AI_USAGE_NO_NOTIFY="1")
+    payload = Path("Tests/Fixtures/claude.json").read_bytes().strip()
+
+    def run(command, home_for_run=temp):
+        return subprocess.run(["/bin/sh", "-c", command], input=payload, capture_output=True,
+                              env=dict(env, HOME=home_for_run))
+
+    # Without a status line the app adds one that captures and prints nothing.
+    setup("install", env)
+    added = json.loads(settings.read_text())["statusLine"]
+    assert added["type"] == "command"
+    result = run(added["command"])
+    assert (result.returncode, result.stdout) == (0, b"")
+    assert json.loads((cache / "claude.json").read_text())["rows"][0]["percent"] == 84.7
+    setup("uninstall", env)
+    assert json.loads(settings.read_text()) == {}
+
+    # An existing script keeps its input, its output and its exit status.
+    script = home / "status line.sh"
+    script.write_text('#!/bin/sh\ninput=$(cat)\nprintf "%s:" "$1"\nprintf "%s" "$input" | wc -c | tr -d " "\nexit 3\n')
+    script.chmod(0o755)
+    original = json.dumps({"statusLine": {"type": "command", "command": f'"{script}" label # note'}}, indent=2)
+    settings.write_text(original)
+    plain = run(json.loads(original)["statusLine"]["command"])
+    assert (plain.returncode, plain.stdout) == (3, f"label:{len(payload)}\n".encode())
+
+    shutil.rmtree(cache)
+    setup("install", env)
+    setup("install", env)
+    wrapped = json.loads(settings.read_text())["statusLine"]["command"]
+    assert wrapped.count("--capture-claude") == 1
+    result = run(wrapped)
+    assert (result.returncode, result.stdout) == (plain.returncode, plain.stdout)
+    assert json.loads((cache / "claude.json").read_text())["rows"][0]["percent"] == 84.7
+
+    # With the app gone and the settings not yet restored, the status line still works.
+    with tempfile.TemporaryDirectory() as elsewhere:
+        result = run(wrapped, elsewhere)
+        assert (result.returncode, result.stdout) == (plain.returncode, plain.stdout)
+
+    setup("uninstall", env)
+    assert settings.read_text() == original
+
 print("Passed installation, capture, hook and uninstall checks")

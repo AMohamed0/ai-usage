@@ -20,6 +20,11 @@ import Testing
 
     private func url(_ path: String) -> URL { home.appendingPathComponent(path) }
 
+    /// What a run reported about Claude Code alone.
+    private func claude(_ report: Integrations.Report) -> [String] {
+        report.messages.filter { $0.contains("Claude") }
+    }
+
     private func read(_ path: String) throws -> String {
         try String(contentsOf: url(path), encoding: .utf8)
     }
@@ -128,17 +133,18 @@ import Testing
     @Test func createsMissingFilesOnlyInsideExistingFolders() throws {
         let report = installed.connect()
         #expect(!report.failed)
-        #expect(report.messages == ["Claude settings absent. Skipped status line integration.",
-                                    "Updated Codex Stop hook.", "Updated Antigravity status line."])
-        #expect(try manager.attributesOfItem(atPath: url(codexPath).path)[.posixPermissions] as? Int == 0o600)
-        #expect(installed.disconnect().messages.count == 2)
-        #expect(try read(codexPath) == "{}\n")
-        #expect(try read(agyPath) == "{}\n")
+        #expect(report.changed)
+        #expect(report.messages == ["Updated Claude status line.", "Updated Codex Stop hook.",
+                                    "Updated Antigravity status line."])
+        for path in [claudePath, codexPath, agyPath] {
+            #expect(try manager.attributesOfItem(atPath: url(path).path)[.posixPermissions] as? Int == 0o600)
+        }
+        #expect(installed.disconnect().messages.count == 3)
+        for path in [claudePath, codexPath, agyPath] { #expect(try read(path) == "{}\n") }
 
-        try manager.removeItem(at: url(".codex"))
-        try manager.removeItem(at: url(".gemini"))
+        for folder in [".claude", ".codex", ".gemini"] { try manager.removeItem(at: url(folder)) }
         #expect(installed.connect().messages == [
-            "Claude settings absent. Skipped status line integration.",
+            "Claude config directory absent. Skipped status line integration.",
             "Codex config directory absent. Skipped Stop hook integration.",
             "Antigravity config directory absent. Skipped status line integration."
         ])
@@ -147,7 +153,7 @@ import Testing
 
     @Test func leavesOtherPeoplesSettingsAlone() throws {
         let files = [
-            (claudePath, #"{"statusLine": {"type": "command", "command": "my-status-line"}}"#),
+            (claudePath, #"{"statusLine": {"type": "widget", "command": "my-status-line"}}"#),
             (codexPath, #"{"hooks": {"Stop": "not-a-list"}}"#),
             (agyPath, #"{"statusLine": {"type": "command", "command": "echo custom", "stack_with_default": false}}"#)
         ]
@@ -186,11 +192,68 @@ import Testing
         try write(try read(agyPath).replacingOccurrences(of: "\"stack_with_default\": true",
                                                          with: "\"stack_with_default\": true,\n    \"padding\": 0"), to: agyPath)
         #expect(try read(codexPath).contains("\"timeout\": 30"))
-        #expect(installed.connect().messages == ["Claude settings absent. Skipped status line integration."])
+        #expect(installed.connect().messages.isEmpty)
 
-        #expect(installed.disconnect().messages.count == 2)
+        #expect(installed.disconnect().messages.count == 3)
         #expect(try read(codexPath) == codexOriginal)
         #expect(try read(agyPath) == agyOriginal)
+    }
+
+    @Test func extendsAnyClaudeStatusLineAndRestoresIt() throws {
+        // A script path, a pipeline with a trailing comment, and a command that reads its input itself.
+        let commands = ["~/.claude/statusline.sh --compact", "jq -r .model.display_name | tr a-z A-Z # name",
+                        "cat | wc -c; echo done"]
+        for command in commands {
+            let original = "{\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"padding\": 0,\n    \"command\": "
+                + JSONNode.encode(command) + "\n  },\n  \"model\": \"opus\"\n}"
+            try write(original, to: claudePath)
+            #expect(installed.pending)
+            #expect(try read(claudePath) == original)
+            #expect(claude(installed.connect()) == ["Updated Claude status line."])
+            #expect(!installed.pending)
+            #expect(claude(installed.connect()).isEmpty)
+
+            let wrapped = try #require((try object(claudePath)["statusLine"] as? NSDictionary)?["command"] as? String)
+            let wrapper = Integrations.claudeWrapper(executable)
+            #expect(wrapped == wrapper.start + command + wrapper.end)
+            // Only the command changed in the file.
+            #expect(try read(claudePath) == original.replacingOccurrences(of: JSONNode.encode(command),
+                                                                          with: JSONNode.encode(wrapped)))
+
+            // The copy in the other Applications folder takes the wrapper over, and either removes it.
+            let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/AI Usage.app"))
+            #expect(claude(system.connect()) == ["Updated Claude status line."])
+            #expect(try !read(claudePath).contains("$HOME/Applications"))
+            #expect(claude(installed.disconnect()) == ["Updated Claude status line."])
+            #expect(try read(claudePath) == original)
+        }
+    }
+
+    @Test func addsAClaudeStatusLineWhereThereIsNone() throws {
+        // No trailing newline, as Claude Code writes the file.
+        let original = "{\n  \"model\": \"opus\",\n  \"limit\": 1.50\n}"
+        try write(original, to: claudePath)
+        #expect(claude(installed.connect()) == ["Updated Claude status line."])
+        let line = try #require(try object(claudePath)["statusLine"] as? NSDictionary)
+        #expect(line == ["type": "command", "command": Integrations.claudeCommand(executable)])
+        #expect(try read(claudePath).hasPrefix("{\n  \"model\": \"opus\",\n  \"limit\": 1.50,\n  \"statusLine\""))
+        #expect(claude(installed.connect()).isEmpty)
+
+        let system = Integrations(home: home, bundle: URL(fileURLWithPath: "/Applications/AI Usage.app"))
+        #expect(claude(system.connect()) == ["Updated Claude status line."])
+        #expect(try !read(claudePath).contains("$HOME/Applications"))
+        #expect(claude(system.disconnect()) == ["Updated Claude status line."])
+        #expect(try read(claudePath) == original)
+    }
+
+    @Test func leavesAClaudeStatusLineTheShellRejects() throws {
+        for command in ["echo 'unterminated", "", "if true; then echo"] {
+            let original = #"{"statusLine": {"type": "command", "command": "# + JSONNode.encode(command) + "}}"
+            try write(original, to: claudePath)
+            #expect(claude(installed.connect())
+                    == ["Claude status line is not a shell command this app can extend. Left it unchanged."])
+            #expect(try read(claudePath) == original)
+        }
     }
 
     @Test func refusesToConnectOutsideApplications() throws {
