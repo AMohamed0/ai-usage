@@ -89,11 +89,28 @@ no administrator rights. If SwiftPM cannot apply its nested manifest sandbox
 in an already restricted environment, this dependency-free package can be
 built with `make SWIFT_FLAGS=--disable-sandbox lint test preview`.
 
-GitHub Actions runs `make lint` and `make test` on an Apple Silicon runner for
-pull requests and pushes to `main`, with read-only repository access and no
-account credentials. A push to `main` also uploads `AI Usage.zip` and its
-SHA-256 checksum as a workflow artifact. The runner's own Swift toolchain
-builds it.
+## Contribute and release
+
+`main` changes only through pull requests. Each one needs a
+[Conventional Commit](https://www.conventionalcommits.org/) title, because the
+title becomes the squash commit. GitHub Actions runs `make lint` and `make test`
+on an Apple Silicon runner with the runner's own Swift toolchain, read-only
+repository access and no account credentials.
+
+A pull request that passes merges itself, with no reviewer. Open it as a draft
+to hold it back. One that changes `.github/workflows` waits for the owner to
+merge it, because the workflow token may not change workflows.
+
+After a merge, the release workflow reads the commit titles since the last
+`v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the
+major version, `feat` the minor, and `fix` or `perf` the patch. Other types
+release nothing. It then builds and tests `main` again, stamps the version
+into the bundle and publishes a GitHub release with `AI-Usage.zip` and its
+SHA-256 checksum.
+
+The intended branch and tag rules are in `.github/rulesets`. Apply one with
+`gh api repos/OWNER/REPO/rulesets --input .github/rulesets/main.json`. GitHub
+enforces rulesets on a private repository only on a paid plan.
 
 ## Architecture and privacy
 

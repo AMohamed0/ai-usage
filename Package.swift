@@ -9,6 +9,6 @@ let package = Package(
         .target(name: "Providers", dependencies: ["UsageCore"]),
         .executableTarget(name: "AIUsage", dependencies: ["Providers", "UsageCore"]),
         .executableTarget(name: "Checks", dependencies: ["Providers", "UsageCore"],
-                          path: "Tests", exclude: ["Fixtures", "install.py"])
+                          path: "Tests", exclude: ["Fixtures", "install.py", "version.py"])
     ]
 )
