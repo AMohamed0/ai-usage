@@ -53,7 +53,8 @@ read-only repository access and no account credentials:
 The owner's pull request from a branch of this repository merges itself once
 all three pass, with no reviewer. It must be up to date with `main`, so update
 the branch if `main` has moved. A draft waits. Pull requests from forks or
-bots, and any that change `.github/workflows`, are merged by the owner.
+bots, runs that someone else started, and any pull request that changes
+`.github/workflows` are merged by the owner.
 
 After a merge, the release workflow reads the commit titles since the last
 `v` tag. A breaking change (`!` or a `BREAKING CHANGE:` footer) raises the

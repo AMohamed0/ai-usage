@@ -98,12 +98,15 @@ jobs:
   merge:
     name: Merge when green
     needs: [title, lint, check]
-    # Only the owner's own pull requests merge themselves. Drafts wait. Pull requests
-    # from forks, bots and anyone else are merged by the owner.
+    # Only the owner's own pull requests merge themselves, and only in a run the owner
+    # started. Drafts wait. Pull requests from forks, bots and anyone else, and runs
+    # that someone else's push or re-run started, are merged by the owner.
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login == github.repository_owner
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
