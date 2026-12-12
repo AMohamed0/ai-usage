@@ -11,10 +11,10 @@ open a pull request, and look at the rendered PNGs if you changed the menu.
 | `make lint` | Compile with warnings as errors and check scripts, workflows, the plist and Git whitespace |
 | `make build` | Create and verify a signed app and package it as `dist/AI Usage.zip` |
 | `make test` | Build, run the Swift tests and exercise the installer in a temporary home |
-| `make preview` | Render sample readings to `.build/panel-*.png` and updating, expired and failed states to `.build/states-*.png` |
-| `make install` | Install the app and connect the CLIs |
+| `make preview` | Render the menu to `.build/panel-*.png`, and its updating, expired, failed and settings states to `.build/states-*.png` |
+| `make install` | Install the app to `~/Applications` and let it connect the CLIs |
 | `make run` | Install and open the app |
-| `make uninstall` | Remove the app and the installer's changes |
+| `make uninstall` | Disconnect the CLIs and remove the app |
 
 Quit the app before updating or uninstalling, and turn off opening at login
 before removing it. A build targets the machine's own architecture. If SwiftPM
@@ -27,9 +27,10 @@ The package has no dependencies and three modules:
 
 - `UsageCore` holds normalized windows, expiry, merging of partial readings,
   the signals sent to the running app and the per-provider cache files.
-- `Providers` runs the CLIs and parses their responses.
-- `AIUsage` is the menu, the refresh scheduler and the entry points the CLIs
-  call: `--capture-claude`, `--capture-agy` and `--notify-codex`.
+- `Providers` runs the CLIs, parses their responses and adds or removes the app's commands in their settings.
+- `AIUsage` is the menu, the refresh scheduler and the entry points: `--capture-claude`,
+  `--capture-agy` and `--notify-codex` for the CLIs, and `--connect` and `--disconnect`
+  for the installer.
 
 Tests use [Swift Testing](https://developer.apple.com/documentation/testing),
 so `swift test` runs them with a Swift 6 toolchain and the Command Line Tools

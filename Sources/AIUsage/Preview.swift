@@ -48,14 +48,18 @@ func renderStatePreview(at path: String) throws {
     ])
     model.failures[.antigravity] = "Request timed out. Try refreshing."
     try writeSchemes(model: model, path: path)
+    model.canConnect = true
+    try writeSchemes(model: model, path: path + "-settings", settings: true)
+    model.canConnect = false
+    try writeSchemes(model: model, path: path + "-unconnected", settings: true)
 }
 
 @MainActor
-private func writeSchemes(model: Monitor, path: String) throws {
+private func writeSchemes(model: Monitor, path: String, settings: Bool = false) throws {
     for scheme in [ColorScheme.dark, .light] {
         // Rounded like the menu itself, with an edge that shows on any page background.
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let view = Panel(monitor: model).background(scheme == .light ? Color.white : Color(white: 0.15))
+        let view = Panel(monitor: model, settings: settings).background(scheme == .light ? Color.white : Color(white: 0.15))
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color(white: 0.5, opacity: 0.4)))
             .environment(\.colorScheme, scheme)
