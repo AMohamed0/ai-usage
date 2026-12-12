@@ -89,6 +89,12 @@ no administrator rights. If SwiftPM cannot apply its nested manifest sandbox
 in an already restricted environment, this dependency-free package can be
 built with `make SWIFT_FLAGS=--disable-sandbox lint test preview`.
 
+GitHub Actions runs `make lint` and `make test` on an Apple Silicon runner for
+pull requests and pushes to `main`, with read-only repository access and no
+account credentials. A push to `main` also uploads `AI Usage.zip` and its
+SHA-256 checksum as a workflow artifact. The runner's own Swift toolchain
+builds it.
+
 ## Architecture and privacy
 
 `UsageCore` owns normalized windows, expiry, merging of partial readings, the
