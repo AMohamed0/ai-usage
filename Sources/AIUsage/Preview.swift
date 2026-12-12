@@ -43,7 +43,7 @@ func renderStatePreview(at path: String) throws {
     model.readings[.antigravity] = Snapshot(at: now.addingTimeInterval(-240), rows: [
         try UsageCore.Window(group: "Gemini Models", label: "5 hours", percent: 76,
                              reset: now.addingTimeInterval(5400)),
-        try UsageCore.Window(group: "Claude & GPT via Google", label: "5 hours", percent: 60,
+        try UsageCore.Window(group: "Claude & GPT via Google", label: "5 hours", percent: 100,
                              reset: nil, updatedAt: now.addingTimeInterval(-1500))
     ])
     model.failures[.antigravity] = "Request timed out. Try refreshing."
@@ -53,6 +53,11 @@ func renderStatePreview(at path: String) throws {
     model.canConnect = false
     try writeSchemes(model: model, path: path + "-unconnected", settings: true)
     try writeSetup(path: path + "-setup")
+    model.canConnect = true
+    model.readings[.codex] = Snapshot(at: now, rows: try (1...30).map {
+        try UsageCore.Window(group: "Group \($0)", label: "Daily", percent: 75)
+    })
+    try writeSchemes(model: model, path: path + "-overflow", settings: true)
 }
 
 @MainActor
@@ -64,7 +69,7 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color(white: 0.5, opacity: 0.4)))
             .environment(\.colorScheme, scheme)
-        // Hosted in a window that is never shown, so system controls draw as they do in the menu.
+        // Native controls need a hosting window to draw correctly.
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                               styleMask: .borderless, backing: .buffered, defer: false)
@@ -79,23 +84,44 @@ private func writeSchemes(model: Monitor, path: String, settings: Bool = false) 
 /// The first-launch question as the system lays it out, without showing it on screen.
 @MainActor
 private func writeSetup(path: String) throws {
+    // AppKit resolves some alert colors at creation and others while drawing.
+    let previous = NSApp.appearance
+    defer { NSApp.appearance = previous }
     for (appearance, name) in [(NSAppearance.Name.darkAqua, "-dark.png"), (.aqua, "-light.png")] {
+        NSApp.appearance = NSAppearance(named: appearance)
         let alert = Setup.alert(moving: true)
         // The bundle supplies the icon in the app. A bare executable has none.
         alert.icon = NSImage(contentsOfFile: "docs/icon.png")
-        alert.window.appearance = NSAppearance(named: appearance)
+        alert.window.appearance = NSApp.appearance
         alert.layout()
-        guard let view = alert.window.contentView?.superview ?? alert.window.contentView else {
+        guard let view = alert.window.contentView else {
             throw ReadError.unavailable
         }
-        try write(view, to: path + name)
+        view.layoutSubtreeIfNeeded()
+        // Capture the real controls over a solid backdrop. The window frame's
+        // glass material renders white offscreen on macOS 26, even in dark mode.
+        try write(view, to: path + name, background: .windowBackgroundColor)
     }
 }
 
 @MainActor
-private func write(_ view: NSView, to path: String) throws {
+private func write(_ view: NSView, to path: String, background: NSColor? = nil) throws {
     guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw ReadError.unavailable }
-    view.cacheDisplay(in: view.bounds, to: image)
+    if let background {
+        guard let context = NSGraphicsContext(bitmapImageRep: image) else { throw ReadError.unavailable }
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+            NSGraphicsContext.current = context
+            let shape = NSBezierPath(roundedRect: view.bounds, xRadius: 16, yRadius: 16)
+            shape.addClip()
+            background.setFill()
+            shape.fill()
+            view.displayIgnoringOpacity(view.bounds, in: context)
+        }
+    } else {
+        view.cacheDisplay(in: view.bounds, to: image)
+    }
     guard let png = image.representation(using: .png, properties: [:]) else { throw ReadError.unavailable }
     try png.write(to: URL(fileURLWithPath: path))
 }

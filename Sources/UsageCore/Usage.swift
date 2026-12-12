@@ -86,7 +86,7 @@ public struct Snapshot: Codable, Equatable, Sendable {
         let kept = rows.filter { !replaced.contains($0.key) }
             .map { $0.withUpdatedAt($0.updated(fallback: at)) }
         let merged = incoming.rows.map { $0.withUpdatedAt(nil) } + kept
-        guard !merged.isEmpty else { return nil }
+        // An empty snapshot clears the last disabled window and still orders later writes.
         return Snapshot(at: incoming.at, rows: merged)
     }
 }

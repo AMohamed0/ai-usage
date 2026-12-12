@@ -5,6 +5,18 @@ import UsageCore
 @Suite struct UsageTests {
     let now = Date(timeIntervalSince1970: 1700000000)
 
+    @Test func removalOnlyEventsKeepOtherAgesAndClearTheLastWindow() throws {
+        let a = try Window(label: "Daily", percent: 60)
+        let b = try Window(label: "Weekly", percent: 40)
+        let first = Snapshot(at: now, rows: [a, b])
+        let drop = Snapshot(at: now.addingTimeInterval(90), rows: [])
+        let partial = try #require(first.mergingPartial(drop, dropping: [a.key]))
+        #expect(partial.rows == [b.withUpdatedAt(now)])
+        let empty = try #require(partial.mergingPartial(drop, dropping: [b.key]))
+        #expect(empty.rows.isEmpty)
+        #expect(empty.mergingPartial(first) == nil)
+    }
+
     @Test func countdownText() {
         #expect(countdown(0) == "Expired")
         #expect(countdown(10) == "<1m")

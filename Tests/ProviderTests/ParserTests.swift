@@ -42,6 +42,18 @@ import Providers
         #expect(normalized.map(\.label) == ["5 hours", "Weekly", "5 hours", "Weekly"])
     }
 
+    @Test func fullReadingDoesNotRestoreDisabledWindows() throws {
+        let payload = """
+        {"status":"SUCCESS","command":{"data":{"groups":[
+          {"name":"Gemini Models","buckets":[
+            {"window":"weekly","disabled":true,"remaining_fraction":0.6},
+            {"window":"5h","disabled":true}
+          ]}
+        ]}}}
+        """
+        #expect(try Quotas.google(Data(payload.utf8), at: Date()).isEmpty)
+    }
+
     @Test func googleStatusLine() throws {
         let now = Date(timeIntervalSince1970: 1700000000)
         let parsed = try Quotas.googleStatusLine(fixture("agy-statusline"), at: now)
@@ -81,8 +93,10 @@ import Providers
             .map { try Window(group: $0.0, label: $0.1, percent: 50) }
         #expect(Quotas.arrangeGoogle(shuffled).map(\.key) == parsed.rows.map(\.key))
 
-        // Invalid or all-disabled payloads are rejected.
-        #expect(throws: (any Error).self) { try Quotas.googleStatusLine(Data(#"{"quota":{"gemini-5h":{"disabled":true}}}"#.utf8), at: now) }
+        // A disabled window is an explicit removal, even if no replacement arrived.
+        let removed = try Quotas.googleStatusLine(Data(#"{"quota":{"gemini-5h":{"disabled":true}}}"#.utf8), at: now)
+        #expect(removed.rows.isEmpty)
+        #expect(removed.dropped == [Window.key(group: "Gemini Models", label: "5 hours")])
         #expect(throws: (any Error).self) { try Quotas.googleStatusLine(Data(#"{"quota":{"gemini-5h":{"remaining_fraction":1.5}}}"#.utf8), at: now) }
         #expect(throws: (any Error).self) { try Quotas.googleStatusLine(Data(#"{"quota":{"gemini-5h":{}}}"#.utf8), at: now) }
         #expect(throws: (any Error).self) { try Quotas.googleStatusLine(Data(#"{"quota":{"gemini-5h":{"remaining_fraction":0.5,"reset_time":"bad"}}}"#.utf8), at: now) }

@@ -41,7 +41,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.version != ''
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       AI_USAGE_VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -61,6 +61,16 @@ jobs:
 
       - name: Build and test
         run: make test
+
+      - name: Sign and notarize the tested app
+        if: vars.APPLE_NOTARIZE == 'true'
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: sh scripts/notarize.sh
 
       - name: Verify and name the archive
         run: sh scripts/release.sh "$AI_USAGE_VERSION"

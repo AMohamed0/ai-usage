@@ -1,43 +1,63 @@
 import AppKit
 import Providers
 
-/// The first launch asks once before the app moves itself or changes any CLI settings.
 @MainActor
 enum Setup {
     private static let key = "liveUpdates"
 
-    /// What the person chose, or nil until they have.
     static var choice: Bool? {
         get { UserDefaults.standard.object(forKey: key) as? Bool }
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
-    /// Settles the choice, then puts a copy opened from elsewhere into Applications.
     static func run() {
-        // A bare executable has nowhere to move and nothing the CLIs could call.
         guard Bundle.main.bundleURL.pathExtension == "app" else { return }
         let integrations = Integrations.current
-        if choice == nil {
-            // An app installed from source is already in place and connected: that was the choice.
-            choice = integrations.canConnect && !integrations.pending
-                ? true : ask(moving: !integrations.canConnect)
+        let moving = !integrations.canConnect
+        let previous = choice
+        if moving && hasInstallation {
+            // Replacing a downloaded app must not change the saved live-update preference.
+            guard confirmReplacement() else { return }
+        } else if previous == nil && !integrations.alreadyConnected {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            let result = alert(moving: moving).runModal()
+            choice = result == .alertFirstButtonReturn
+            guard moving && (result == .alertFirstButtonReturn || result == .alertSecondButtonReturn) else { return }
+        } else {
+            if previous == nil { choice = true }
+            guard moving && choice == true else { return }
         }
-        if choice == true { Relocation.relaunchFromApplications() }
+        do {
+            try Relocation.relaunchFromApplications()
+        } catch {
+            choice = previous
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    private static var hasInstallation: Bool {
+        FileManager.default.fileExists(atPath: Integrations.home.appendingPathComponent("Applications/AI Usage.app").path)
+    }
+
+    static func confirmReplacement() -> Bool {
+        guard hasInstallation else { return true }
+        let alert = NSAlert()
+        alert.messageText = "Replace AI Usage in Applications?"
+        alert.informativeText = "Your live update preference will stay the same. A newer copy cannot be replaced by an older one."
+        alert.addButton(withTitle: "Replace")
+        alert.addButton(withTitle: "Cancel")
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     static func alert(moving: Bool) -> NSAlert {
         let alert = NSAlert()
-        alert.messageText = "Turn on live updates?"
-        alert.informativeText = (moving ? "AI Usage will move to your Applications folder and add" : "AI Usage will add")
-            + " one command each to your Claude Code, Codex and Antigravity settings, so readings update"
-            + " as you work. You can turn this off in Settings."
-        alert.addButton(withTitle: "Turn On")
+        alert.messageText = moving ? "Install AI Usage?" : "Turn on live updates?"
+        let install = moving ? "Install in your Applications folder. " : ""
+        alert.informativeText = install + "Live updates add a command to each CLI’s settings for Claude Code, Codex and Antigravity."
+        alert.addButton(withTitle: moving ? "Install with Live Updates" : "Turn On")
+        if moving { alert.addButton(withTitle: "Install Only") }
         alert.addButton(withTitle: "Not Now")
         return alert
-    }
-
-    private static func ask(moving: Bool) -> Bool {
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        return alert(moving: moving).runModal() == .alertFirstButtonReturn
     }
 }

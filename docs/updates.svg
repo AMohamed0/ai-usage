@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="332" viewBox="0 0 640 332" role="img" aria-labelledby="title desc">
+  <title id="title">How AI Usage updates each provider</title>
+  <desc id="desc">OpenAI Codex updates via a Stop hook that triggers a check and via scheduled and manual checks. Claude Code updates only via its status line with no background checks. Google Antigravity updates via its status line and via scheduled and manual checks. All readings stay in the local cache and menu bar.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b1f27"/>
+      <stop offset="100%" stop-color="#13161c"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#272d39"/>
+      <stop offset="100%" stop-color="#1f242e"/>
+    </linearGradient>
+    <filter id="elev" x="-5%" y="-8%" width="110%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.34"/>
+    </filter>
+  </defs>
+
+  <style>
+    .signal, .live-ring { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .track-live { stroke-opacity: 0.52; }
+      .track-sched { stroke-opacity: 0.48; }
+      @keyframes glideLive {
+        0% { transform: translateX(0px); opacity: 0; }
+        10% { opacity: 1; }
+        84% { opacity: 1; }
+        100% { transform: translateX(246px); opacity: 0; }
+      }
+      @keyframes glideSched {
+        0% { transform: translateX(0px); opacity: 0; }
+        12% { opacity: 0.95; }
+        84% { opacity: 0.95; }
+        100% { transform: translateX(248px); opacity: 0; }
+      }
+      @keyframes ringBreath {
+        0%, 100% { opacity: 0.16; }
+        50% { opacity: 0.44; }
+      }
+      .sig-live-1 { animation: glideLive 3.4s cubic-bezier(0.4, 0, 0.2, 1) -0.8s infinite; }
+      .sig-live-2 { animation: glideLive 3.4s cubic-bezier(0.4, 0, 0.2, 1) -2.0s infinite; }
+      .sig-live-3 { animation: glideLive 3.4s cubic-bezier(0.4, 0, 0.2, 1) -3.0s infinite; }
+      .sig-sched-1 { animation: glideSched 6.4s linear -4.1s infinite; }
+      .sig-sched-2 { animation: glideSched 6.4s linear -1.5s infinite; }
+      .live-ring { animation: ringBreath 3.4s ease-in-out infinite; }
+    }
+  </style>
+
+  <rect x="0.5" y="0.5" width="639" height="331" rx="12" fill="url(#bg)" stroke="#313846"/>
+
+  <!-- Legend -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif">
+    <circle class="live-ring" cx="30" cy="29" r="6" fill="#3fe0d0"/>
+    <circle cx="30" cy="29" r="3" fill="#3fe0d0"/>
+    <line x1="39" y1="29" x2="55" y2="29" stroke="#3fe0d0" stroke-width="2" stroke-linecap="round"/>
+    <path d="M52 25.5L56.5 29L52 32.5" fill="none" stroke="#3fe0d0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="33" fill="#f5f7fa" font-size="12.5" font-weight="550">Live update</text>
+
+    <line x1="158" y1="29" x2="178" y2="29" stroke="#4da3ff" stroke-width="1.75" stroke-dasharray="4 3" stroke-linecap="round"/>
+    <path d="M177 25.5L181.5 29L177 32.5" fill="none" stroke="#4da3ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="190" y="33" font-size="12.5"><tspan fill="#dbe4f0" font-weight="550">Scheduled &amp; ⌘R</tspan><tspan dx="8" fill="#8b97ad" font-size="12">·&#160;&#160;every 5 min, launch, wake</tspan></text>
+  </g>
+  <line x1="20" y1="51" x2="620" y2="51" stroke="#2c3342" stroke-width="1"/>
+
+  <!-- Provider cards (left) -->
+  <g filter="url(#elev)" fill="url(#card)" stroke="#3b4354" stroke-width="1">
+    <rect x="24" y="68" width="164" height="66" rx="9"/>
+    <rect x="24" y="152" width="164" height="66" rx="9"/>
+    <rect x="24" y="236" width="164" height="66" rx="9"/>
+  </g>
+  <g stroke="#ffffff" stroke-opacity="0.10" stroke-width="1">
+    <line x1="33" y1="69" x2="179" y2="69"/>
+    <line x1="33" y1="153" x2="179" y2="153"/>
+    <line x1="33" y1="237" x2="179" y2="237"/>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#f5f7fa">
+    <text x="38" y="96">OpenAI Codex</text>
+    <text x="38" y="180">Claude Code</text>
+    <text x="38" y="264">Google Antigravity</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="12" fill="#8d99ae">
+    <text x="38" y="116">codex</text>
+    <text x="38" y="200">claude</text>
+    <text x="38" y="284">agy</text>
+  </g>
+
+  <!-- Update paths (center) - crisp unblurred gliding pills & dots -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif" text-anchor="middle">
+    <!-- OpenAI Codex -->
+    <text x="327" y="83" fill="#eef2f8" font-size="12.5" font-weight="500">Stop hook triggers a check</text>
+    <line class="track-live" x1="194" y1="91" x2="459" y2="91" stroke="#3fe0d0" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 86.5L461 91L454.5 95.5" fill="none" stroke="#3fe0d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="signal sig-live-1" x="194" y="88.75" width="14" height="4.5" rx="2.25" fill="#8bf5ea"/>
+
+    <text x="327" y="113" fill="#a4b3ca" font-size="12">Reads codex on schedule &amp; ⌘R</text>
+    <line class="track-sched" x1="194" y1="121" x2="459" y2="121" stroke="#4da3ff" stroke-opacity="0.78" stroke-width="1.65" stroke-dasharray="4 4" stroke-linecap="round"/>
+    <path d="M454.5 117L461 121L454.5 125" fill="none" stroke="#4da3ff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="signal sig-sched-1" cx="198" cy="121" r="2.75" fill="#93c5fd"/>
+
+    <!-- Claude Code -->
+    <text x="327" y="168" fill="#eef2f8" font-size="12.5" font-weight="500">Status line reports usage</text>
+    <line class="track-live" x1="194" y1="176" x2="459" y2="176" stroke="#3fe0d0" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 171.5L461 176L454.5 180.5" fill="none" stroke="#3fe0d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="signal sig-live-2" x="194" y="173.75" width="14" height="4.5" rx="2.25" fill="#8bf5ea"/>
+
+    <text x="327" y="203" fill="#8b97ad" font-size="12">Live updates only · no background check</text>
+
+    <!-- Google Antigravity -->
+    <text x="327" y="251" fill="#eef2f8" font-size="12.5" font-weight="500">Status line reports usage</text>
+    <line class="track-live" x1="194" y1="259" x2="459" y2="259" stroke="#3fe0d0" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
+    <path d="M454.5 254.5L461 259L454.5 263.5" fill="none" stroke="#3fe0d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="signal sig-live-3" x="194" y="256.75" width="14" height="4.5" rx="2.25" fill="#8bf5ea"/>
+
+    <text x="327" y="281" fill="#a4b3ca" font-size="12">Reads agy on schedule &amp; ⌘R</text>
+    <line class="track-sched" x1="194" y1="289" x2="459" y2="289" stroke="#4da3ff" stroke-opacity="0.78" stroke-width="1.65" stroke-dasharray="4 4" stroke-linecap="round"/>
+    <path d="M454.5 285L461 289L454.5 293" fill="none" stroke="#4da3ff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="signal sig-sched-2" cx="198" cy="289" r="2.75" fill="#93c5fd"/>
+  </g>
+
+  <!-- Destination card (right) -->
+  <g filter="url(#elev)">
+    <rect x="466" y="68" width="150" height="234" rx="10" fill="url(#card)" stroke="#40495d"/>
+  </g>
+  <line x1="476" y1="69" x2="606" y2="69" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1"/>
+
+  <!-- Mini app icon -->
+  <rect x="481" y="82" width="18" height="18" rx="4.5" fill="#102238" stroke="#2c445d" stroke-width="0.75"/>
+  <rect x="484.5" y="86" width="11" height="2" rx="1" fill="#57e8db"/>
+  <rect x="484.5" y="90" width="11" height="2" rx="1" fill="#3a5269"/>
+  <rect x="484.5" y="90" width="5.5" height="2" rx="1" fill="#57e8db"/>
+  <rect x="484.5" y="94" width="11" height="2" rx="1" fill="#3a5269"/>
+  <rect x="484.5" y="94" width="8.5" height="2" rx="1" fill="#57e8db"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif">
+    <text x="506" y="95.5" fill="#f5f7fa" font-size="14" font-weight="650">AI Usage</text>
+    <text x="481" y="116" fill="#8b97ad" font-size="11.5">Local cache &amp; menu</text>
+    <line x1="481" y1="130" x2="601" y2="130" stroke="#343c4d" stroke-width="1"/>
+
+    <text x="481" y="153" fill="#d5dce8" font-size="11.5">Codex 5h</text>
+    <text x="601" y="153" text-anchor="end" fill="#ffffff" font-size="11.5" font-weight="600">83%</text>
+    <rect x="481" y="160" width="120" height="5.5" rx="2.75" fill="#353d4d"/>
+    <rect x="481" y="160" width="100" height="5.5" rx="2.75" fill="#0a84ff"/>
+
+    <text x="481" y="190" fill="#d5dce8" font-size="11.5">Weekly</text>
+    <text x="601" y="190" text-anchor="end" fill="#ff9f0a" font-size="11.5" font-weight="600">Low 20%</text>
+    <rect x="481" y="197" width="120" height="5.5" rx="2.75" fill="#353d4d"/>
+    <rect x="481" y="197" width="24" height="5.5" rx="2.75" fill="#ff9f0a"/>
+
+    <text x="481" y="227" fill="#d5dce8" font-size="11.5">Claude 5h</text>
+    <text x="601" y="227" text-anchor="end" fill="#ffffff" font-size="11.5" font-weight="600">84%</text>
+    <rect x="481" y="234" width="120" height="5.5" rx="2.75" fill="#353d4d"/>
+    <rect x="481" y="234" width="101" height="5.5" rx="2.75" fill="#0a84ff"/>
+
+    <line x1="481" y1="260" x2="601" y2="260" stroke="#343c4d" stroke-width="1"/>
+    <text x="481" y="283" fill="#8b97ad" font-size="11.5">Stays on your Mac</text>
+  </g>
+</svg>

@@ -74,6 +74,7 @@ jobs:
     env:
       # Package the way a release does, under a version no release uses.
       AI_USAGE_VERSION: 0.0.0
+      SWIFT_FLAGS: -Xswiftc -warnings-as-errors
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,6 +92,22 @@ jobs:
 
       - name: Build and test
         run: make test
+
+      - name: Test the optimized build
+        run: swift test -c release -Xswiftc -warnings-as-errors
+
+      - name: Render and check menu states
+        id: previews
+        run: make preview PREVIEW_DIR=dist/previews
+
+      - name: Save menus for review
+        if: ${{ !cancelled() && steps.previews.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: menu-previews
+          path: dist/previews/*.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Verify and name the archive
         run: sh scripts/release.sh "$AI_USAGE_VERSION"

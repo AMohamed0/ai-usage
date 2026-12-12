@@ -41,6 +41,8 @@ struct ProviderSection: View {
             } else if provider == .claude && (snapshot == nil || snapshot?.stale(at: now) == true ||
                                                  snapshot?.rows.contains { $0.expired(at: now) } == true) {
                 Text("Use Claude Code while signed in to update limits.").font(.callout).foregroundStyle(.secondary)
+            } else if snapshot?.rows.isEmpty == true {
+                Text("No active limits reported.").font(.callout).foregroundStyle(.secondary)
             } else if snapshot == nil && busy {
                 Text("Checking allowance…").font(.callout).foregroundStyle(.secondary)
             }
@@ -112,11 +114,12 @@ private struct QuotaRow: View {
                         .help("Resets " + reset.formatted())
                         .accessibilityLabel("Resets " + reset.formatted())
                 } else {
-                    Text("Unknown")
+                    let full = item.percent == 100
+                    Text(full ? "Full" : "No ETA")
                         .foregroundStyle(.secondary)
                         .frame(width: 68, alignment: .trailing)
-                        .help("Reset time not reported by provider")
-                        .accessibilityLabel("Reset time unknown: not reported by provider")
+                        .help(full ? "Full allowance. No reset time reported." : "The provider didn’t report a reset time.")
+                        .accessibilityLabel(full ? "Full allowance, no reset time reported" : "No reset time reported")
                 }
             }
         }
