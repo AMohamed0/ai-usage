@@ -93,20 +93,33 @@ private func writeSetup(path: String) throws {
         // The bundle supplies the icon in the app. A bare executable has none.
         alert.icon = NSImage(contentsOfFile: "docs/icon.png")
         alert.window.appearance = NSApp.appearance
-        alert.window.backgroundColor = .windowBackgroundColor
         alert.layout()
-        guard let view = alert.window.contentView?.superview ?? alert.window.contentView else {
+        guard let view = alert.window.contentView else {
             throw ReadError.unavailable
         }
         view.layoutSubtreeIfNeeded()
-        try write(view, to: path + name)
+        // Capture the real controls over a solid backdrop. The window frame's
+        // glass material renders white offscreen on macOS 26, even in dark mode.
+        try write(view, to: path + name, background: .windowBackgroundColor)
     }
 }
 
 @MainActor
-private func write(_ view: NSView, to path: String) throws {
+private func write(_ view: NSView, to path: String, background: NSColor? = nil) throws {
     guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw ReadError.unavailable }
-    view.effectiveAppearance.performAsCurrentDrawingAppearance {
+    if let background {
+        guard let context = NSGraphicsContext(bitmapImageRep: image) else { throw ReadError.unavailable }
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+            NSGraphicsContext.current = context
+            let shape = NSBezierPath(roundedRect: view.bounds, xRadius: 16, yRadius: 16)
+            shape.addClip()
+            background.setFill()
+            shape.fill()
+            view.displayIgnoringOpacity(view.bounds, in: context)
+        }
+    } else {
         view.cacheDisplay(in: view.bounds, to: image)
     }
     guard let png = image.representation(using: .png, properties: [:]) else { throw ReadError.unavailable }
