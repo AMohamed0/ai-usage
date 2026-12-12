@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="290" viewBox="0 0 640 290" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to update the menu</title>
+  <desc id="desc">Live updates use a Codex Stop hook and the Claude Code and Antigravity status lines. Every five minutes, the app also checks Codex and Antigravity.</desc>
+  <rect width="640" height="290" rx="18" fill="#102238"/>
+  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M355 77H394Q411 77 411 94V120Q411 137 428 137H467 M458 128L467 137L458 146" stroke="#57e8db"/>
+    <path d="M355 221H394Q411 221 411 204V194Q411 177 428 177H467 M458 168L467 177L458 186" stroke="#86bcff"/>
+    <path d="M23 40H33L40 23L49 49L56 33H65" stroke="#57e8db"/>
+    <circle cx="44" cy="184" r="16" stroke="#86bcff"/>
+    <path d="M44 174V184L51 189" stroke="#86bcff"/>
+  </g>
+  <g fill="#f1f7ff" font-family="system-ui, sans-serif" font-size="20">
+    <text x="81" y="44" font-size="23" font-weight="650" fill="#57e8db">Live updates</text>
+    <text x="26" y="82">Codex Stop hook</text>
+    <text x="26" y="110">Claude Code status line</text>
+    <text x="26" y="138">Antigravity status line</text>
+    <text x="81" y="192" font-size="23" font-weight="650" fill="#86bcff">Every 5 minutes</text>
+    <text x="26" y="233">Codex and Antigravity</text>
+    <text x="544" y="233" text-anchor="middle" font-weight="650">Menu bar</text>
+  </g>
+  <rect x="485" y="94" width="118" height="102" rx="14" fill="#203750" stroke="#476078" stroke-width="2"/>
+  <g stroke-linecap="round" stroke-width="9">
+    <path d="M506 119H582 M506 145H582 M506 171H582" stroke="#44617b"/>
+    <path d="M506 119H571 M506 145H536 M506 171H559" stroke="#57e8db"/>
+  </g>
+</svg>
