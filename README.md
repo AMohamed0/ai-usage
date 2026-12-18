@@ -8,7 +8,7 @@ Check your **Codex**, **Claude Code** and **Antigravity** limits from the macOS 
 
 [![Release](https://github.com/AMohamed0/clearance/actions/workflows/release.yml/badge.svg)](https://github.com/AMohamed0/clearance/releases/latest) [![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B-informational)](#install) [![Swift 6](https://img.shields.io/badge/Swift-6-orange)](CONTRIBUTING.md)
 
-[Download](https://github.com/AMohamed0/clearance/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
+[Install](#install) &nbsp;·&nbsp; [Releases](https://github.com/AMohamed0/clearance/releases/latest) &nbsp;·&nbsp; [Menu guide](#reading-the-menu) &nbsp;·&nbsp; [Build](CONTRIBUTING.md)
 
 <img src="docs/panel-light.png" width="316" alt="Clearance menu in light mode showing OpenAI Codex, Claude Code and Google Antigravity allowance bars, percentages and reset countdowns">
 <img src="docs/panel-dark.png" width="316" alt="Clearance menu in dark mode showing separate model groups, low and used-up states, and remaining counts">
@@ -19,7 +19,19 @@ Apple Silicon &nbsp;·&nbsp; Local only &nbsp;·&nbsp; No telemetry
 
 ## Install
 
-Sign in to at least one CLI on your Mac. Unzip the [latest release](https://github.com/AMohamed0/clearance/releases/latest), drag **Clearance** to **Applications** in Finder, and open it there. If macOS blocks an unnotarized build, allow it under **System Settings → Privacy & Security**. Opened from Downloads instead, Clearance asks you to move it first.
+Sign in to at least one CLI on your Mac, then install the [latest release](https://github.com/AMohamed0/clearance/releases/latest) with `curl`. Downloading in Terminal avoids the macOS quarantine prompt on unnotarized builds.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AMohamed0/clearance/main/scripts/install.sh | sh
+```
+
+This installs Clearance to `~/Applications/Clearance.app` and verifies the archive against the SHA-256 published with that release (catching a damaged download, not a tampered release). Open **Clearance** from **Applications** once it finishes. To pin a version or install to `/Applications`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AMohamed0/clearance/main/scripts/install.sh | CLEARANCE_VERSION=1.0.2 CLEARANCE_INSTALL_DIR=/Applications sh
+```
+
+If you download the ZIP from [Releases](https://github.com/AMohamed0/clearance/releases/latest) in a browser instead, drag **Clearance** to **Applications** in Finder and allow it under **System Settings → Privacy & Security** if macOS blocks it.
 
 <p align="center">
   <picture>

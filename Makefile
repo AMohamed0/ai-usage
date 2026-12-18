@@ -17,6 +17,7 @@ test: build
 	python3 -I Tests/version.py
 
 lint:
+	sh -n scripts/install.sh
 	sh -n scripts/package.sh
 	sh -n scripts/release.sh
 	sh -n scripts/notarize.sh
